@@ -4,7 +4,7 @@
 //   GET  /api/state 현재 뷰(디버깅·테스트)
 //   GET  /, /assets 화면 정적 파일(빌드 때 정한 목록만)
 // 보안 근거: .dev-flow/design/04-data-privacy.md §4·§5
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -12,14 +12,23 @@ import { join } from 'node:path';
 import {
   derive,
   emptyState,
+  openPlan,
   reduce,
   selectView,
   type Input,
   type OfficeState,
 } from '../core/index.js';
-import { EVENTS_PATH, LOOPBACK_HOST, TOKEN_HEADER } from '../shared/config.js';
+import {
+  EVENTS_PATH,
+  LOOPBACK_HOST,
+  OPEN_PATH,
+  PAGE_TOKEN_HEADER,
+  PAGE_TOKEN_PATH,
+  TOKEN_HEADER,
+} from '../shared/config.js';
 import type { OfficeView } from '../shared/view.js';
 import { writeFileAtomic } from './app-config.js';
+import { Opener, runCommand, type OpenResult, type OpenRequest } from './opener.js';
 import { Reconciler, runClaudeAgents, type RunAgents } from './reconciler.js';
 import { ReorderBuffer } from './reorder.js';
 import { deserialize, serialize } from './snapshot.js';
@@ -27,6 +36,9 @@ import { parseIncomingEvent } from './validate.js';
 
 export const MAX_BODY_BYTES = 64 * 1024;
 export const MAX_SSE_CLIENTS = 8;
+const MAX_OPEN_BODY_BYTES = 1024;
+/** 창 열기는 1초에 한 번만(연속 클릭으로 창이 쌓이지 않게) */
+export const OPEN_INTERVAL_MS = 1000;
 const MAX_EVENTS_PER_SESSION_PER_SECOND = 200;
 const FLUSH_INTERVAL_MS = 50;
 const TICK_INTERVAL_MS = 1000;
@@ -77,6 +89,8 @@ export interface ServerOptions {
   /** 스냅샷을 저장할 폴더. null이면 저장하지 않는다 */
   dataDir: string | null;
   assets?: AssetMap;
+  /** 세션 창 열기 실행기. null이면 열기를 끈다(데모) */
+  opener?: { open(request: OpenRequest): Promise<OpenResult> } | null;
   /** null이면 reconciler를 쓰지 않는다 */
   runAgents?: RunAgents | null;
   now?: () => number;
@@ -97,6 +111,13 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   const log = options.onLog ?? (() => undefined);
   const assets = options.assets ?? new Map<string, Asset>();
   const tokenBuffer = Buffer.from(options.token, 'utf8');
+  const pageToken = randomBytes(24).toString('hex');
+  const pageTokenBuffer = Buffer.from(pageToken, 'utf8');
+  const opener =
+    options.opener === undefined
+      ? new Opener({ platform: process.platform, run: runCommand })
+      : options.opener;
+  let lastOpenAt = Number.NEGATIVE_INFINITY;
   const buffer = new ReorderBuffer();
   const clients = new Set<ServerResponse>();
   const rate = new Map<string, { second: number; count: number }>();
@@ -183,7 +204,15 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
       if (req.method !== 'POST') return send(res, 405);
       return receiveEvent(req, res);
     }
+    if (path === OPEN_PATH) {
+      if (req.method !== 'POST') return send(res, 405);
+      return openSession(req, res);
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
+    if (path === PAGE_TOKEN_PATH) {
+      res.setHeader('Cache-Control', 'no-store');
+      return send(res, 200, JSON.stringify({ token: pageToken }), JSON_TYPE);
+    }
     if (path === '/stream') return openStream(req, res);
     if (path === '/api/state') {
       return send(res, 200, JSON.stringify(currentView()), 'application/json; charset=utf-8');
@@ -235,6 +264,70 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
       send(res, 204);
       if (!withinRate(event.sessionId)) return;
       buffer.push(event, now());
+    });
+  }
+
+  // 화면의 책상 클릭 → 세션 창 열기. 외부 프로그램을 실행하므로 검사를 겹겹이 둔다.
+  //  - 같은 출처 Origin 필수(위 route에서 다른 출처는 이미 거부), 서버 실행마다 바뀌는 화면 토큰
+  //  - 서버가 아는 세션만, 실행 방법은 서버 상태로 계산(화면이 보낸 값은 세션 id뿐)
+  function openSession(req: IncomingMessage, res: ServerResponse): void {
+    if (req.headers.origin === undefined) {
+      req.resume();
+      return send(res, 403);
+    }
+    const given = req.headers[PAGE_TOKEN_HEADER];
+    const givenBuffer = Buffer.from(typeof given === 'string' ? given : '', 'utf8');
+    if (
+      givenBuffer.length !== pageTokenBuffer.length ||
+      !timingSafeEqual(givenBuffer, pageTokenBuffer)
+    ) {
+      req.resume();
+      return send(res, 401);
+    }
+    if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
+      req.resume();
+      return send(res, 415);
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let rejected = false;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_OPEN_BODY_BYTES) {
+        if (!rejected) send(res, 413);
+        rejected = true;
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (rejected) return;
+      let sessionId: unknown;
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+        sessionId =
+          typeof body === 'object' && body !== null && Object.hasOwn(body, 'sessionId')
+            ? (body as Record<string, unknown>)['sessionId']
+            : undefined;
+      } catch {
+        sessionId = undefined;
+      }
+      if (typeof sessionId !== 'string') return send(res, 400);
+      const facts = state.sessions.get(sessionId);
+      if (!facts) return send(res, 404);
+      if (!opener) return reply(res, 503, { ok: false, reason: 'disabled' });
+      const plan = openPlan(facts, derive(facts, now()) === 'ended');
+      if (plan.action === 'none') return reply(res, 409, { ok: false, reason: plan.reason });
+      const at = now();
+      if (at - lastOpenAt < OPEN_INTERVAL_MS) return reply(res, 429, { ok: false, reason: 'busy' });
+      lastOpenAt = at;
+      opener
+        .open({ action: plan.action, sessionId: facts.id, pid: facts.pid, cwd: facts.cwd })
+        .then((result) => {
+          if (!result.ok) log(`세션 창 열기 실패: ${result.reason}`);
+          reply(res, 200, result);
+        })
+        .catch(() => reply(res, 200, { ok: false, reason: 'launch_failed' }));
     });
   }
 
@@ -329,6 +422,12 @@ function loadSnapshot(dir: string | null, now: number, log: (m: string) => void)
     return emptyState();
   }
   return reduce(restored, { type: 'restored' }, now);
+}
+
+const JSON_TYPE = 'application/json; charset=utf-8';
+
+function reply(res: ServerResponse, status: number, body: unknown): void {
+  send(res, status, JSON.stringify(body), JSON_TYPE);
 }
 
 function send(

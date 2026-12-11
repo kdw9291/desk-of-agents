@@ -9,6 +9,12 @@ export const CONFIG_FILE = 'config.json';
 /** collector 인증 헤더(소문자: node:http가 헤더 이름을 소문자로 준다) */
 export const TOKEN_HEADER = 'x-desk-of-agents-token';
 export const EVENTS_PATH = '/events';
+/** 화면 → 서버: 세션 창 열기 */
+export const OPEN_PATH = '/api/open';
+/** 화면이 열기 요청에 붙이는 토큰을 받아 가는 주소 */
+export const PAGE_TOKEN_PATH = '/api/page-token';
+/** 서버 실행마다 새로 만드는 화면용 토큰 헤더(hook 토큰과 별개) */
+export const PAGE_TOKEN_HEADER = 'x-desk-of-agents-page';
 export const LOOPBACK_HOST = '127.0.0.1';
 
 export interface AppConfig {
