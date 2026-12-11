@@ -117,7 +117,8 @@ async function main(): Promise<void> {
       token: config.token,
       dataDir: dir,
       assets: loadAssets(join(here, 'web')),
-      ...(demo ? { runAgents: null } : {}),
+      // 데모 세션은 가짜라 열 창이 없다
+      ...(demo ? { runAgents: null, opener: null } : {}),
       onLog: (message) =>
         process.stderr.write(`[${PRODUCT_NAME}] ${message}
 `),

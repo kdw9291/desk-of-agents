@@ -432,3 +432,29 @@ describe('reduce: 불변성', () => {
     expect(emptyState().sessions.size).toBe(0);
   });
 });
+
+describe('reduce: 세션 출처(pid·실행 위치·대화 여부)', () => {
+  it('이벤트의 pid·실행 위치를 기억하고 새 프로세스(resume)면 바꾼다', () => {
+    // when
+    const s = run([
+      ev('SessionStart', { pid: 100, entrypoint: 'cli' }),
+      ev('SessionEnd', { at: T0 + 1, reason: 'other' }),
+      ev('SessionStart', { at: T0 + 2, source: 'resume', pid: 200 }),
+    ]);
+    // then
+    expect(session(s)).toMatchObject({ pid: 200, entrypoint: 'cli' });
+  });
+
+  it('입력이 오기 전에는 대화 없음, 입력이 오면 대화 있음', () => {
+    // then
+    expect(session(run([ev('SessionStart')])).prompted).toBe(false);
+    expect(
+      session(run([ev('SessionStart'), ev('UserPromptSubmit', { at: T0 + 1 })])).prompted,
+    ).toBe(true);
+  });
+
+  it('resume으로 시작한 세션은 이전 대화가 있다', () => {
+    // then
+    expect(session(run([ev('SessionStart', { source: 'resume' })])).prompted).toBe(true);
+  });
+});

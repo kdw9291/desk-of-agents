@@ -44,6 +44,22 @@ describe('sanitize 공통', () => {
     expect(sanitize(raw, deps)).toBeNull();
   });
 
+  it('CLAUDE_PID와 실행 위치를 형식이 맞을 때만 담는다', () => {
+    // when
+    const ok = sanitize(
+      { ...base, hook_event_name: 'SessionStart' },
+      { ...deps, pid: '17456', entrypoint: 'claude-desktop' },
+    );
+    const bad = sanitize(
+      { ...base, hook_event_name: 'SessionStart' },
+      { ...deps, pid: '17456 & calc', entrypoint: 'CLI;rm' },
+    );
+    // then
+    expect(ok).toMatchObject({ pid: 17456, entrypoint: 'claude-desktop' });
+    expect(bad).not.toHaveProperty('pid');
+    expect(bad).not.toHaveProperty('entrypoint');
+  });
+
   it('socket이 없으면 null로 둔다', () => {
     // when
     const result = sanitize({ ...base, hook_event_name: 'SessionEnd' }, { ...deps, socket: '' });

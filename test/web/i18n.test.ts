@@ -36,6 +36,7 @@ describe('영어 문구', () => {
     subagents: [],
     unanswered: 0,
     lastEventAt: null,
+    open: { action: 'focus', reason: null },
   };
 
   it('setLocale(en)이면 시간·지금 하는 일·메시지가 영어', () => {

@@ -31,6 +31,13 @@ const pre = ev('PreToolUse', { at: T0 + 10, toolUseId: 't1', tool: tool('Bash', 
 const permission = ev('PermissionRequest', { at: T0 + 10, tool: tool('Bash', 'ping') });
 
 describe('reconcile', () => {
+  it('hook에서 pid를 못 받은 세션은 목록의 pid를 쓰고, 받은 세션은 hook 값을 지킨다', () => {
+    // then
+    expect(session(reconcile(run([prompt]), [obs({ pid: 77 })])).pid).toBe(77);
+    const withHook = run([ev('UserPromptSubmit', { pid: 5 })]);
+    expect(session(reconcile(withHook, [obs({ pid: 77 })])).pid).toBe(5);
+  });
+
   it('목록에 있으면 확인 시각과 이름을 갱신한다', () => {
     // when
     const state = reconcile(run([prompt]), [obs({ status: 'busy', name: '멤버십 작업' })]);

@@ -367,3 +367,25 @@ ul {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* 세션 창 열기 결과 안내(실패·여는 중) */
+.open-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(90vw, 480px);
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 0.9rem;
+}
+
+.open-notice[hidden] {
+  display: none;
+}

@@ -56,6 +56,7 @@ function session(id: string, overrides: Partial<SessionView> = {}): SessionView 
     subagents: [],
     unanswered: 0,
     lastEventAt: null,
+    open: { action: 'focus', reason: null },
     ...overrides,
   };
 }

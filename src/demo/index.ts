@@ -6,6 +6,8 @@ import { request } from 'node:http';
 import { EVENTS_PATH, LOOPBACK_HOST, TOKEN_HEADER } from '../shared/config.js';
 import type { SanitizedEvent } from '../shared/event.js';
 import { sanitize } from '../shared/sanitize.js';
+
+const DEMO_PID = '4242';
 import { demoScenario, ROUND_MS } from './scenario.js';
 
 export { demoScenario, ROUND_MS } from './scenario.js';
@@ -34,7 +36,14 @@ export function playDemo(post: PostEvent, now: () => number = Date.now): DemoPla
   const playRound = (round: number): void => {
     for (const step of demoScenario(round)) {
       schedule(step.at, () => {
-        const event = sanitize(step.hook, { now: now(), socket: step.socket, hash });
+        // 가짜 pid·실행 위치: 책상 툴팁이 실제처럼 "창으로 이동"을 보여 주게(데모 서버는 창을 열지 않는다)
+        const event = sanitize(step.hook, {
+          now: now(),
+          socket: step.socket,
+          pid: DEMO_PID,
+          entrypoint: 'cli',
+          hash,
+        });
         if (event) post(event);
       });
     }

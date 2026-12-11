@@ -37,6 +37,12 @@ export interface SessionFacts {
   cwd: string | null;
   permissionMode: string | null;
   messagingAddress: string | null;
+  /** 세션 프로세스 번호(hook의 CLAUDE_PID, 없으면 agents --json의 pid) */
+  pid: number | null;
+  /** 실행 위치(cli, claude-desktop, sdk-cli 등) */
+  entrypoint: string | null;
+  /** 대화가 한 번이라도 있었음(이어 열기 가능 여부). 입력이나 resume 시작으로 켜진다 */
+  prompted: boolean;
 
   turnOpen: boolean;
   promptId: string | null;
@@ -74,6 +80,9 @@ export function newSession(id: string, now: number): SessionFacts {
     cwd: null,
     permissionMode: null,
     messagingAddress: null,
+    pid: null,
+    entrypoint: null,
+    prompted: false,
     turnOpen: false,
     promptId: null,
     turnStartedAt: null,

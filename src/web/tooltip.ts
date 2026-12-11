@@ -40,7 +40,17 @@ export function tooltipContent(
     lines.push(tip.note(m.from.name, m.summary || m.preview, ago));
   }
   if (incoming.length > TOOLTIP_NOTES) lines.push(tip.moreNotes(incoming.length - TOOLTIP_NOTES));
+  const open = openText(session);
+  if (open) lines.push(open);
   return { title: session.name, status: session.status, statusText, lines };
+}
+
+/** 책상을 누르면 무엇을 하는지(열 수 없으면 그 이유) */
+export function openText(session: SessionView): string {
+  const open = t().open;
+  const { action, reason } = session.open;
+  if (action !== 'none') return open.hint[action];
+  return reason ? open.blocked[reason] : '';
 }
 
 /** 알릴 상태: 사용자가 손을 써야 하는 것만 */

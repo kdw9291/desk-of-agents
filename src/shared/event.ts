@@ -63,6 +63,10 @@ export interface SanitizedEvent {
   at: number;
   /** 이 세션의 메시지 주소(CLAUDE_CODE_MESSAGING_SOCKET) */
   socket: string | null;
+  /** 세션 프로세스 번호(CLAUDE_PID). 창 찾기에 쓴다 */
+  pid?: number;
+  /** 실행 위치(CLAUDE_CODE_ENTRYPOINT): cli, claude-desktop, sdk-cli 등 */
+  entrypoint?: string;
   sessionId: string;
   event: HookEventName;
   promptId?: string;

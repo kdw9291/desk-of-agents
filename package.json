@@ -1,6 +1,6 @@
 {
   "name": "desk-of-agents",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pixel-art office dashboard that shows the live state of your Claude Code sessions and the messages between them",
   "keywords": [
     "claude-code",
@@ -40,6 +40,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.dom-test.json",
     "pretest": "npm run build",
     "test": "vitest run",
+    "prepublishOnly": "npm test && npm run check:pack",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

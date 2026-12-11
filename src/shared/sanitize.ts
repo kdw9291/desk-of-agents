@@ -10,6 +10,7 @@ import {
   type SendResult,
   type ToolInfo,
 } from './event.js';
+import { parseEntrypoint, parsePid } from './origin.js';
 import { classifyPrompt, type HashFn } from './prompt.js';
 import { preview, stripControl, truncate } from './text.js';
 
@@ -17,6 +18,10 @@ export interface SanitizeDeps {
   now: number;
   /** CLAUDE_CODE_MESSAGING_SOCKET 값 */
   socket: string | undefined;
+  /** CLAUDE_PID 값 */
+  pid?: string | undefined;
+  /** CLAUDE_CODE_ENTRYPOINT 값 */
+  entrypoint?: string | undefined;
   hash: HashFn;
 }
 
@@ -85,6 +90,8 @@ export function sanitize(raw: unknown, deps: SanitizeDeps): SanitizedEvent | nul
     reason: id(field(raw, 'reason')),
     notificationType: id(field(raw, 'notification_type')),
     sessionTitle: text(field(raw, 'session_title')),
+    pid: parsePid(deps.pid),
+    entrypoint: parseEntrypoint(deps.entrypoint),
   };
   assignDefined(out, optional);
 

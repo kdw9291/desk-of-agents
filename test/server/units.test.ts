@@ -57,6 +57,19 @@ describe('parseIncomingEvent', () => {
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
   });
 
+  it('pid는 양의 정수, 실행 위치는 짧은 소문자 단어만 받는다', () => {
+    // then
+    expect(parseIncomingEvent({ ...event(), pid: 4321, entrypoint: 'cli' })).toMatchObject({
+      pid: 4321,
+      entrypoint: 'cli',
+    });
+    const bad = parseIncomingEvent({ ...event(), pid: '12; calc', entrypoint: 'cli & calc' });
+    expect(bad).not.toHaveProperty('pid');
+    expect(bad).not.toHaveProperty('entrypoint');
+    expect(parseIncomingEvent({ ...event(), pid: -1 })).not.toHaveProperty('pid');
+    expect(parseIncomingEvent({ ...event(), pid: 1.5 })).not.toHaveProperty('pid');
+  });
+
   it('문자열의 제어 문자를 다시 지우고 120자로 자른다', () => {
     // given
     const body = { ...event(), sessionTitle: `\u001b[31m${'x'.repeat(300)}` };
@@ -147,6 +160,20 @@ describe('snapshot', () => {
     expect(deserialize(text, T0)).toBeNull();
   });
 
+  it('pid·실행 위치·대화 여부가 없는 옛 스냅샷도 읽는다', () => {
+    // given: 필드를 더하기 전 형식
+    const data = JSON.parse(serialize(state, T0)) as { sessions: Record<string, unknown>[] };
+    for (const s of data.sessions) {
+      delete s['pid'];
+      delete s['entrypoint'];
+      delete s['prompted'];
+    }
+    // when
+    const restored = deserialize(JSON.stringify(data), T0)?.sessions.get('s1');
+    // then: 마지막 입력이 있으면 대화가 있었던 것으로 본다
+    expect(restored).toMatchObject({ pid: null, entrypoint: null, prompted: true });
+  });
+
   it('형식이 틀린 세션 항목은 버리고 나머지는 살린다', () => {
     // given
     const data = JSON.parse(serialize(state, T0)) as { sessions: unknown[] };
@@ -176,8 +203,8 @@ describe('parseAgents', () => {
     ])}`;
     // then
     expect(parseAgents(stdout)).toEqual([
-      { sessionId: 'a', name: '작업', cwd: '/w', status: 'busy', backgroundState: null },
-      { sessionId: 'b', name: null, cwd: null, status: null, backgroundState: 'done' },
+      { sessionId: 'a', name: '작업', cwd: '/w', status: 'busy', backgroundState: null, pid: 1 },
+      { sessionId: 'b', name: null, cwd: null, status: null, backgroundState: 'done', pid: null },
     ]);
   });
 
@@ -201,7 +228,7 @@ describe('Reconciler', () => {
     await reconciler.runOnce();
     // then
     expect(onObserve).toHaveBeenCalledWith([
-      { sessionId: 'a', name: null, cwd: null, status: 'idle', backgroundState: null },
+      { sessionId: 'a', name: null, cwd: null, status: 'idle', backgroundState: null, pid: null },
     ]);
   });
 

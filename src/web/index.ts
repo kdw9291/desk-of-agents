@@ -9,6 +9,7 @@ import { setupArrangement } from './dom/arrangement.js';
 import { setupDesks } from './dom/desks.js';
 import { renderHistory, renderLists } from './dom/lists.js';
 import { OfficeCanvas } from './dom/office-canvas.js';
+import { setupOpener } from './dom/opener.js';
 import { byId, type PageState } from './dom/page-kit.js';
 import { t } from './i18n.js';
 import { createSkin } from './skin-catalog.js';
@@ -16,7 +17,8 @@ import { createSkin } from './skin-catalog.js';
 const office = new OfficeCanvas(byId('office') as HTMLCanvasElement, createSkin('office', 'day'));
 const state: PageState = { latest: null, arrangement: { sort: 'arrival', hidden: new Set() } };
 
-const desks = setupDesks(office, state);
+const opener = setupOpener();
+const desks = setupDesks(office, state, (session) => void opener.open(session));
 
 function render(): void {
   if (!state.latest) return;

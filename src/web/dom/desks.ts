@@ -1,5 +1,6 @@
-// 사무실 책상과의 상호작용: 마우스를 올리면 툴팁, 누르면 목록의 그 세션 줄로 이동.
+// 사무실 책상과의 상호작용: 마우스를 올리면 툴팁, 누르면 목록의 그 세션 줄로 이동하고 세션 창을 연다.
 import { STATUS_CHIPS } from '../palette.js';
+import type { SessionView } from '../../shared/view.js';
 import { tooltipContent } from '../tooltip.js';
 import type { OfficeCanvas } from './office-canvas.js';
 import { byId, el, type PageState } from './page-kit.js';
@@ -11,7 +12,11 @@ export interface Desks {
   focusRow(id: string): void;
 }
 
-export function setupDesks(office: OfficeCanvas, state: PageState): Desks {
+export function setupDesks(
+  office: OfficeCanvas,
+  state: PageState,
+  onOpen: (session: SessionView) => void = () => undefined,
+): Desks {
   const canvas = byId('office');
   const tooltip = byId('tooltip');
   let hovered: { id: string; x: number; y: number } | null = null;
@@ -80,7 +85,10 @@ export function setupDesks(office: OfficeCanvas, state: PageState): Desks {
   });
   canvas.addEventListener('click', (event) => {
     const id = office.stationIdAt(event.clientX, event.clientY);
-    if (id) focusRow(id);
+    if (!id) return;
+    focusRow(id);
+    const session = state.latest?.sessions.find((s) => s.id === id);
+    if (session) onOpen(session);
   });
 
   return { renderTooltip, focusRow };

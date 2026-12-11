@@ -14,6 +14,8 @@ export interface AgentObservation {
   status: 'busy' | 'idle' | 'waiting' | null;
   /** 백그라운드 세션만 있는 값 */
   backgroundState: 'working' | 'done' | null;
+  /** 세션 프로세스 번호. hook에서 못 받은 세션의 보조 값 */
+  pid?: number | null;
 }
 
 export function reconcileSession(
@@ -46,6 +48,7 @@ export function reconcileSession(
     seenByReconciler: true,
     agentName: obs.name ?? prev.agentName,
     cwd: prev.cwd ?? obs.cwd,
+    pid: prev.pid ?? obs.pid ?? null,
   };
   // 마지막 이벤트 직후의 관찰은 hook보다 늦은 정보일 수 있어 보정에 쓰지 않는다.
   if (withinGrace(prev, now)) return f;

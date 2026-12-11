@@ -3,10 +3,11 @@ import { request, type IncomingHttpHeaders } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startServer, type RunningServer } from '../../src/server/index.js';
 import { MAX_BODY_BYTES, MAX_SSE_CLIENTS, SECURITY_HEADERS } from '../../src/server/server.js';
-import { TOKEN_HEADER } from '../../src/shared/config.js';
+import type { OpenRequest, OpenResult } from '../../src/server/opener.js';
+import { PAGE_TOKEN_HEADER, TOKEN_HEADER } from '../../src/shared/config.js';
 import type { SanitizedEvent } from '../../src/shared/event.js';
 
 const TOKEN = 'test-token-0123456789abcdef0123456789';
@@ -306,5 +307,157 @@ describe('바인딩', () => {
   it('127.0.0.1에만 바인딩한다', () => {
     // then
     expect(server.url).toBe(`http://127.0.0.1:${server.port}/`);
+  });
+});
+
+describe('POST /api/open', () => {
+  const ID = '6c611114-f4ad-49fd-ace8-ad3a8dfc4c9b';
+  let openServer: RunningServer;
+  let clock: number;
+  const open = vi.fn<(request: OpenRequest) => Promise<OpenResult>>(() =>
+    Promise.resolve({ ok: true }),
+  );
+
+  beforeEach(async () => {
+    clock = Date.now();
+    open.mockClear();
+    openServer = await startServer({
+      port: 0,
+      token: TOKEN,
+      dataDir: null,
+      runAgents: null,
+      opener: { open },
+      now: () => clock,
+    });
+    await postEvent(openServer, event({ sessionId: ID, at: clock, pid: 4321, entrypoint: 'cli' }));
+    openServer.flushNow();
+  });
+
+  afterEach(async () => {
+    await openServer.close();
+  });
+
+  async function pageToken(target = openServer): Promise<string> {
+    const res = await http(target, 'GET', '/api/page-token');
+    return (JSON.parse(res.body) as { token: string }).token;
+  }
+
+  async function openRequest(
+    body: unknown,
+    headers: Record<string, string | undefined> = {},
+  ): Promise<Response> {
+    const token = await pageToken();
+    const all: Record<string, string | undefined> = {
+      'content-type': 'application/json',
+      origin: `http://127.0.0.1:${openServer.port}`,
+      [PAGE_TOKEN_HEADER]: token,
+      ...headers,
+    };
+    const defined = Object.fromEntries(
+      Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    );
+    return http(openServer, 'POST', '/api/open', { headers: defined, body: JSON.stringify(body) });
+  }
+
+  it('서버 상태로 계산한 방법으로 연다(화면은 세션 id만 보낸다)', async () => {
+    // when
+    const res = await openRequest({ sessionId: ID, pid: 1, cwd: 'C:\\evil' });
+    // then
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).toEqual({ ok: true });
+    expect(open).toHaveBeenCalledWith({ action: 'focus', sessionId: ID, pid: 4321, cwd: null });
+  });
+
+  it.each([
+    ['Origin 없음', { origin: undefined }, 403],
+    ['다른 Origin', { origin: 'http://evil.example' }, 403],
+    ['화면 토큰 없음', { [PAGE_TOKEN_HEADER]: undefined }, 401],
+    ['틀린 화면 토큰', { [PAGE_TOKEN_HEADER]: 'x'.repeat(48) }, 401],
+    ['hook 토큰을 화면 토큰 자리에', { [PAGE_TOKEN_HEADER]: TOKEN }, 401],
+    ['JSON 아님', { 'content-type': 'text/plain' }, 415],
+  ])('%s 이면 거부하고 실행하지 않는다', async (_name, headers, status) => {
+    // when
+    const res = await openRequest({ sessionId: ID }, headers);
+    // then
+    expect(res.status).toBe(status);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('서버가 모르는 세션은 404', async () => {
+    // when
+    const res = await openRequest({ sessionId: '00000000-0000-0000-0000-000000000000' });
+    // then
+    expect(res.status).toBe(404);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('열 방법이 없으면 409와 이유', async () => {
+    // given: -p 세션은 창이 없다
+    await postEvent(
+      openServer,
+      event({ sessionId: 'p-session', at: clock, entrypoint: 'sdk-cli' }),
+    );
+    openServer.flushNow();
+    // when
+    const res = await openRequest({ sessionId: 'p-session' });
+    // then
+    expect(res.status).toBe(409);
+    expect(JSON.parse(res.body)).toEqual({ ok: false, reason: 'no_window' });
+  });
+
+  it('1초 안에 다시 누르면 429', async () => {
+    // when
+    await openRequest({ sessionId: ID });
+    const second = await openRequest({ sessionId: ID });
+    clock += 1000;
+    const third = await openRequest({ sessionId: ID });
+    // then
+    expect(second.status).toBe(429);
+    expect(third.status).toBe(200);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('실행 실패는 이유를 그대로 돌려준다', async () => {
+    // given
+    open.mockResolvedValueOnce({ ok: false, reason: 'not_in_front' });
+    // when
+    const res = await openRequest({ sessionId: ID });
+    // then
+    expect(JSON.parse(res.body)).toEqual({ ok: false, reason: 'not_in_front' });
+  });
+
+  it('GET은 405, 화면 토큰은 서버마다 다르다', async () => {
+    // given
+    const other = await startServer({ port: 0, token: TOKEN, dataDir: null, runAgents: null });
+    // then
+    expect((await http(openServer, 'GET', '/api/open')).status).toBe(405);
+    expect(await pageToken(other)).not.toBe(await pageToken());
+    await other.close();
+  });
+
+  it('열기를 끈 서버(데모)는 503', async () => {
+    // given
+    const demo = await startServer({
+      port: 0,
+      token: TOKEN,
+      dataDir: null,
+      runAgents: null,
+      opener: null,
+    });
+    await postEvent(demo, event({ sessionId: ID, pid: 1 }));
+    demo.flushNow();
+    const token = await pageToken(demo);
+    // when
+    const res = await http(demo, 'POST', '/api/open', {
+      headers: {
+        'content-type': 'application/json',
+        origin: `http://127.0.0.1:${demo.port}`,
+        [PAGE_TOKEN_HEADER]: token,
+      },
+      body: JSON.stringify({ sessionId: ID }),
+    });
+    // then
+    expect(res.status).toBe(503);
+    await demo.close();
   });
 });
