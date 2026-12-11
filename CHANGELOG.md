@@ -8,11 +8,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- Click a desk to open its session on Windows and macOS: bring a running terminal session's window to the front, bring the Claude desktop app forward for its sessions, or resume an ended session in a new window. macOS uses Terminal and iTerm2 (down to the tab). The tooltip says what a click will do, and failures are shown at the bottom of the page.
+- Click a desk to open its session on Windows and macOS: bring a running terminal session's window to the front, bring the Claude desktop app forward for its sessions, or resume an ended session in a new window. macOS uses Terminal and iTerm2 (down to the tab), and brings Warp or cmux forward (app only). The tooltip says what a click will do, and failures are shown at the bottom of the page.
 - The collector also sends the session's process number and launch type (`CLAUDE_PID`, `CLAUDE_CODE_ENTRYPOINT`), both format-checked.
 
 ### Changed
 
+- An ended session's desk stays for a minute instead of 10 seconds, so there is time to click it and resume. The demo keeps 10 seconds.
 - `npm publish` builds, runs the tests and checks the package contents first (`prepublishOnly`).
 
 ### Security

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENDED_HOLD_MS } from '../../src/core/constants.js';
+import { ENDED_HOLD_MS, ENDED_HOLD_NO_OPEN_MS } from '../../src/core/constants.js';
 import { emptyState, selectView } from '../../src/core/index.js';
 import { T0, ev, run, tool } from './helpers.js';
 
@@ -48,6 +48,22 @@ describe('selectView', () => {
     expect(session?.subagents).toEqual([
       { id: 'a1', type: 'Explore', status: 'running', lastTool: null, needsInput: true },
     ]);
+  });
+
+  it('종료 책상은 1분 동안 남아 있어 그 사이 눌러 이어 열 수 있다', () => {
+    // given
+    const state = run([ev('SessionEnd', { reason: 'exit' })]);
+    // then
+    expect(ENDED_HOLD_MS).toBe(60_000);
+    expect(selectView(state, T0 + 59_000).sessions).toHaveLength(1);
+  });
+
+  it('열기가 꺼져 있으면(데모) 종료 책상은 10초 뒤 사라진다', () => {
+    // given
+    const state = run([ev('SessionEnd', { reason: 'exit' })]);
+    // then
+    expect(selectView(state, T0 + 10_000, ENDED_HOLD_NO_OPEN_MS).sessions).toHaveLength(1);
+    expect(selectView(state, T0 + 10_001, ENDED_HOLD_NO_OPEN_MS).sessions).toHaveLength(0);
   });
 
   it('종료된 세션은 ENDED_HOLD 동안만 보여 준다', () => {

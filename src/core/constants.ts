@@ -10,8 +10,11 @@ export const STALE_AFTER_MS = 30 * MINUTE;
 export const RECONCILE_GRACE_MS = 5 * SECOND;
 /** reconcile busy일 때 이보다 오래된 권한 대기는 승인된 것으로 본다 */
 export const PERMISSION_SETTLE_MS = 3 * SECOND;
-/** 종료된 세션·서브에이전트가 화면에 남는 시간(퇴장 애니메이션) */
-export const ENDED_HOLD_MS = 10 * SECOND;
+/** 종료된 세션 책상이 화면에 남는 시간. 이 동안 책상을 눌러 이어 열 수 있다(사람이 누를 여유) */
+export const ENDED_HOLD_MS = 60 * SECOND;
+/** 창 열기가 꺼져 있을 때(데모) 종료 책상이 남는 시간. 이어 열 수 없으니 퇴장만 보여 준다 */
+export const ENDED_HOLD_NO_OPEN_MS = 10 * SECOND;
+/** 끝난 서브에이전트가 화면에 남는 시간(퇴장 애니메이션) */
 export const SUBAGENT_HOLD_MS = 10 * SECOND;
 /** 종료된 세션 사실을 메모리에서 지우는 시간(메시지 cannot_reply 판정에 필요한 동안 보관) */
 export const ENDED_PRUNE_MS = 60 * MINUTE;

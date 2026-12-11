@@ -7,10 +7,14 @@ import { unansweredCount, type MessageRecord } from './messages.js';
 import { openPlan } from './open.js';
 import type { OfficeState } from './reduce.js';
 
-export function selectView(state: OfficeState, now: number): OfficeView {
+export function selectView(
+  state: OfficeState,
+  now: number,
+  endedHoldMs: number = ENDED_HOLD_MS,
+): OfficeView {
   const sessions = [...state.sessions.values()]
-    // 종료된 세션은 퇴장 애니메이션 시간만 보여 준다.
-    .filter((f) => !f.ended || now - f.ended.at <= ENDED_HOLD_MS)
+    // 종료된 세션은 endedHoldMs 동안만 보여 준다(그 사이 책상을 눌러 이어 열 수 있다).
+    .filter((f) => !f.ended || now - f.ended.at <= endedHoldMs)
     .sort((a, b) => a.firstSeenAt - b.firstSeenAt || a.id.localeCompare(b.id))
     .map((f) => sessionView(f, state.messages, now));
   return {
