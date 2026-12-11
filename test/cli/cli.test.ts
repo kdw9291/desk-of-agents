@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { browserCommand, parseArgs } from '../../src/cli/options.js';
 import { HOME_ENV } from '../../src/shared/config.js';
+import { freePort } from './free-port.js';
 
 describe('parseArgs', () => {
   it.each<[string[], unknown]>([
@@ -68,7 +69,7 @@ describe('browserCommand', () => {
 // 빌드된 CLI를 실제로 띄우고, 빌드된 collector로 이벤트를 보내 화면 API에 반영되는지 끝까지 확인한다.
 describe('npx desk-of-agents (빌드 결과 종단 간)', () => {
   const root = fileURLToPath(new URL('../../', import.meta.url));
-  const port = 40000 + Math.floor(Math.random() * 20000);
+  let port = 0;
   let home: string;
   let child: ChildProcess;
   let output = '';
@@ -88,6 +89,7 @@ describe('npx desk-of-agents (빌드 결과 종단 간)', () => {
   }
 
   beforeAll(async () => {
+    port = await freePort();
     home = mkdtempSync(join(tmpdir(), 'doa-cli-'));
     child = spawn(
       process.execPath,
