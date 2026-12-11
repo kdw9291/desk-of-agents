@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   focusScript,
   macCommands,
+  MAC_APP_FOCUS,
   MAC_ITERM_FOCUS,
   MAC_TERMINAL_FOCUS,
   Opener,
@@ -107,20 +108,32 @@ describe('macCommands', () => {
     expect(command?.args.slice(2)).toEqual([MAC_DIR, ID]);
   });
 
-  it('창 이동: Terminal 다음 iTerm2 순서로, pid만 인자로 넘긴다', () => {
+  it('창 이동: Terminal → iTerm2 → 조상이 Claude 앱이면 앱 순서로, pid만 인자로 넘긴다', () => {
     // when
     const commands = macCommands(request({ action: 'focus', pid: 4321 }), true);
     // then
     expect(commands.map((c) => c.args)).toEqual([
       ['-e', MAC_TERMINAL_FOCUS, '4321'],
       ['-e', MAC_ITERM_FOCUS, '4321'],
+      ['-e', MAC_APP_FOCUS, '4321'],
     ]);
     expect(commands.every((c) => c.file === '/usr/bin/osascript')).toBe(true);
   });
 
   it('iTerm2가 없으면 iTerm2 스크립트를 부르지 않는다(앱 찾기 창 방지)', () => {
     // then
-    expect(macCommands(request({ action: 'focus' }), false)).toHaveLength(1);
+    expect(macCommands(request({ action: 'focus' }), false).map((c) => c.args[1])).toEqual([
+      MAC_TERMINAL_FOCUS,
+      MAC_APP_FOCUS,
+    ]);
+  });
+
+  it('앱 대체 스크립트는 조상에 Claude.app이 있을 때만 앱을 앞으로 가져온다', () => {
+    // then
+    expect(MAC_APP_FOCUS).toContain('/bin/ps -o ppid= -p');
+    expect(MAC_APP_FOCUS).toContain('contains "/Claude.app/"');
+    expect(MAC_APP_FOCUS).toContain('repeat 6 times');
+    expect(MAC_APP_FOCUS).toContain('(item 1 of argv) as integer');
   });
 
   it('창 이동 스크립트는 pid를 정수로 바꾸고 claude·node 프로세스만 다룬다', () => {
@@ -133,11 +146,16 @@ describe('macCommands', () => {
     }
   });
 
-  it('데스크톱 앱 세션은 앱을 앞으로(절대 경로 open)', () => {
+  it('데스크톱 앱 세션도 터미널 탭을 먼저 찾고, 없으면 앱을 앞으로(절대 경로 open)', () => {
+    // when
+    const commands = macCommands(request({ action: 'desktop' }), false);
     // then
-    expect(macCommands(request({ action: 'desktop' }), false)).toEqual([
-      { file: '/usr/bin/open', args: ['-a', 'Claude'], timeoutMs: expect.any(Number) as number },
-    ]);
+    expect(commands.map((c) => c.args[1])).toEqual([MAC_TERMINAL_FOCUS, 'Claude']);
+    expect(commands[1]).toEqual({
+      file: '/usr/bin/open',
+      args: ['-a', 'Claude'],
+      timeoutMs: expect.any(Number) as number,
+    });
   });
 
   it('UUID가 아닌 id·정수가 아닌 pid로는 명령을 만들지 않는다', () => {
@@ -156,7 +174,7 @@ describe('Opener', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it('macOS: Terminal에서 못 찾으면 iTerm2를 시도하고, 둘 다 없으면 window_not_found', async () => {
+  it('macOS: Terminal·iTerm2·Claude 앱 모두에서 못 찾으면 window_not_found', async () => {
     // given
     const run = vi.fn<RunCommand>(() => Promise.resolve(1));
     const target = new Opener({
@@ -170,7 +188,7 @@ describe('Opener', () => {
       ok: false,
       reason: 'window_not_found',
     });
-    expect(run).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(3);
   });
 
   it('macOS: iTerm2에서 찾으면 ok', async () => {
