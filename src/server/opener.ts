@@ -9,7 +9,7 @@
 //  - Windows 외 OS는 실기기 확인 전이라 실행하지 않는다.
 import { spawn } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
-import { isAbsolute, win32 } from 'node:path';
+import { win32 } from 'node:path';
 
 export type OpenTarget = 'focus' | 'desktop' | 'resume';
 
@@ -203,7 +203,7 @@ export class Opener {
       return { ok: false, reason: 'window_not_found' };
     }
     if (request.action === 'resume') {
-      if (!request.cwd || !isAbsolute(request.cwd) || !this.isFolder(request.cwd)) {
+      if (!request.cwd || !win32.isAbsolute(request.cwd) || !this.isFolder(request.cwd)) {
         return { ok: false, reason: 'folder_missing' };
       }
     }
