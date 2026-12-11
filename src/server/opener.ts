@@ -67,8 +67,11 @@ export function systemRoot(env: NodeJS.ProcessEnv): string {
 }
 
 /**
- * claude pid의 콘솔에 붙어 그 콘솔을 가진 창(Windows Terminal이면 WT 창)을 앞으로 가져온다.
- * pid가 이미 끝나 다른 프로그램에 재사용됐을 수 있어 프로세스 이름이 claude·node일 때만 붙는다.
+ * 세션 창을 앞으로 가져오는 PowerShell 스크립트. pid만 정수로 들어가고 나머지는 고정 문자열이다.
+ *  1. 터미널 세션: claude pid의 콘솔에 붙어 그 콘솔을 가진 창(Windows Terminal이면 WT 창)을 찾는다.
+ *  2. 콘솔이 없으면(데스크톱 앱 세션): 부모를 따라 올라가며 이름이 claude이고 창을 가진 첫 프로세스(앱 창).
+ *     실행 중인 세션에 `claude --desktop --resume`은 반응이 없어(실측) 앱 창만 앞으로 가져온다.
+ * pid가 끝나 다른 프로그램에 재사용됐을 수 있어 프로세스 이름이 claude·node일 때만 다룬다.
  * 종료 코드: 0 성공, 3 창 없음, 4 앞으로 못 가져옴, 5 claude 프로세스 아님
  */
 export function focusScript(pid: number): string {
@@ -87,13 +90,26 @@ Add-Type -Namespace DeskOfAgents -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 '@
+$h = [IntPtr]::Zero
 [void][DeskOfAgents.Win]::FreeConsole()
-if (-not [DeskOfAgents.Win]::AttachConsole(${pid})) { exit 3 }
-$h = [DeskOfAgents.Win]::GetConsoleWindow()
-[void][DeskOfAgents.Win]::FreeConsole()
+if ([DeskOfAgents.Win]::AttachConsole(${pid})) {
+  $h = [DeskOfAgents.Win]::GetConsoleWindow()
+  [void][DeskOfAgents.Win]::FreeConsole()
+  if ($h -ne [IntPtr]::Zero) {
+    $owner = [DeskOfAgents.Win]::GetWindow($h, 4)
+    if ($owner -ne [IntPtr]::Zero) { $h = $owner }
+  }
+}
+if ($h -eq [IntPtr]::Zero) {
+  $current = ${pid}
+  for ($i = 0; $i -lt 4 -and $current -gt 0; $i++) {
+    $q = Get-Process -Id $current -ErrorAction SilentlyContinue
+    if (-not $q -or $q.ProcessName -ne 'claude') { break }
+    if ($q.MainWindowHandle -ne [IntPtr]::Zero) { $h = $q.MainWindowHandle; break }
+    $current = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$current").ParentProcessId
+  }
+}
 if ($h -eq [IntPtr]::Zero) { exit 3 }
-$owner = [DeskOfAgents.Win]::GetWindow($h, 4)
-if ($owner -ne [IntPtr]::Zero) { $h = $owner }
 if ([DeskOfAgents.Win]::IsIconic($h)) { [void][DeskOfAgents.Win]::ShowWindow($h, 9) }
 [void][DeskOfAgents.Win]::SetForegroundWindow($h)
 if ([DeskOfAgents.Win]::GetForegroundWindow() -ne $h) {
@@ -102,43 +118,6 @@ if ([DeskOfAgents.Win]::GetForegroundWindow() -ne $h) {
   [void][DeskOfAgents.Win]::SetForegroundWindow($h)
 }
 if ([DeskOfAgents.Win]::GetForegroundWindow() -ne $h) { exit 4 }
-exit 0
-`;
-}
-
-/**
- * 데스크톱 앱 세션: 세션 프로세스(claude.exe)에는 창이 없고, 부모를 따라 올라가면 앱 창(Claude.exe)이 있다.
- * 이름이 claude인 조상 중 처음 창을 가진 것을 앞으로 가져온다(최대 4단계).
- * 실행 중인 세션에 `claude --desktop --resume`을 쓰면 아무 일도 일어나지 않아(실측) 앱 창만 앞으로 가져온다.
- * 종료 코드: 0 성공, 3 창 없음, 4 앞으로 못 가져옴
- */
-export function appFocusScript(pid: number): string {
-  if (!Number.isInteger(pid) || pid <= 0) throw new Error('pid는 양의 정수여야 합니다.');
-  return `$ErrorActionPreference = 'Stop'
-Add-Type -Namespace DeskOfAgents -Name App -MemberDefinition @'
-[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-'@
-$current = ${pid}
-$h = [IntPtr]::Zero
-for ($i = 0; $i -lt 4 -and $current -gt 0; $i++) {
-  $p = Get-Process -Id $current -ErrorAction SilentlyContinue
-  if (-not $p -or $p.ProcessName -ne 'claude') { break }
-  if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $h = $p.MainWindowHandle; break }
-  $current = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$current").ParentProcessId
-}
-if ($h -eq [IntPtr]::Zero) { exit 3 }
-if ([DeskOfAgents.App]::IsIconic($h)) { [void][DeskOfAgents.App]::ShowWindow($h, 9) }
-[void][DeskOfAgents.App]::SetForegroundWindow($h)
-if ([DeskOfAgents.App]::GetForegroundWindow() -ne $h) {
-  [DeskOfAgents.App]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
-  [DeskOfAgents.App]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-  [void][DeskOfAgents.App]::SetForegroundWindow($h)
-}
-if ([DeskOfAgents.App]::GetForegroundWindow() -ne $h) { exit 4 }
 exit 0
 `;
 }
@@ -152,7 +131,6 @@ export function windowsCommand(request: OpenRequest, root: string): Command {
   const system32 = win32.join(root, 'System32');
   const cmd = win32.join(system32, 'cmd.exe');
   if (request.action === 'focus' || request.action === 'desktop') {
-    const script = request.action === 'focus' ? focusScript : appFocusScript;
     return {
       file: win32.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       args: [
@@ -161,7 +139,7 @@ export function windowsCommand(request: OpenRequest, root: string): Command {
         '-ExecutionPolicy',
         'Bypass',
         '-EncodedCommand',
-        encodePowerShell(script(request.pid ?? 0)),
+        encodePowerShell(focusScript(request.pid ?? 0)),
       ],
       timeoutMs: FOCUS_TIMEOUT_MS,
     };

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  appFocusScript,
   focusScript,
   macResumeCommand,
   Opener,
@@ -48,14 +47,14 @@ describe('windowsCommand', () => {
     expect(command.args.join(' ')).not.toContain('work');
   });
 
-  it('데스크톱 앱 세션은 세션 pid에서 앱 창을 찾는 고정 스크립트로 연다', () => {
+  it('데스크톱 앱 세션도 같은 창 찾기 스크립트로 연다(콘솔이 없으면 조상의 앱 창)', () => {
     // when
     const command = windowsCommand(request({ action: 'desktop', pid: 28068 }), 'C:\\Windows');
     const encoded = command.args[command.args.indexOf('-EncodedCommand') + 1] ?? '';
     // then
     expect(command.file).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
-    expect(Buffer.from(encoded, 'base64').toString('utf16le')).toBe(appFocusScript(28068));
-    expect(appFocusScript(28068)).toContain('$current = 28068');
+    expect(Buffer.from(encoded, 'base64').toString('utf16le')).toBe(focusScript(28068));
+    expect(focusScript(28068)).toContain('$current = 28068');
   });
 
   it('UUID가 아닌 세션 id로는 명령을 만들지 않는다', () => {
@@ -79,7 +78,7 @@ describe('windowsCommand', () => {
     // then
     expect(() => focusScript(1.5)).toThrow();
     expect(() => focusScript(-3)).toThrow();
-    expect(() => appFocusScript(0)).toThrow();
+    expect(() => focusScript(0)).toThrow();
   });
 });
 
