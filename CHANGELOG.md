@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Click a desk to open its session on Windows: bring a running terminal session's window to the front, bring the Claude desktop app forward for its sessions, or resume an ended session in a new window. The tooltip says what a click will do, and failures are shown at the bottom of the page.
+- The collector also sends the session's process number and launch type (`CLAUDE_PID`, `CLAUDE_CODE_ENTRYPOINT`), both format-checked.
+
+### Security
+
+- `POST /api/open` needs a same-origin request, a page token that changes on every server start, and a session the server knows. Windows programs are called by absolute path; only a UUID session id and an integer process number reach the command, and the folder is passed as the working directory. The demo never opens windows.
+
 ## [0.1.0] - 2026-12-10
 
 First public release.
