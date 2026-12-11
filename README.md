@@ -73,8 +73,6 @@ flowchart LR
 - **Built from measurements.** Behaviour the documentation does not pin down (message format, interrupt events, permission timing) was measured with a hook logger first, and those scenarios are kept as tests.
 - **No runtime dependencies.** `node:http`, Server-Sent Events and Canvas only.
 
-Compared with other pixel-office visualizers for Claude Code, desk-of-agents focuses on **messages between sessions** (flights, replies, unanswered piles, "cannot reply"), a **state machine backed by measured events**, and a **written security model**.
-
 ## Privacy and security
 
 - The server listens on 127.0.0.1 only and makes no outside requests. Hook data never leaves your machine.
