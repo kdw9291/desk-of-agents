@@ -1,0 +1,59 @@
+{
+  "name": "desk-of-agents",
+  "version": "0.1.0",
+  "description": "Pixel-art office dashboard that shows the live state of your Claude Code sessions and the messages between them",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "hooks",
+    "dashboard",
+    "pixel-art",
+    "agents",
+    "sessions",
+    "monitor",
+    "cli"
+  ],
+  "homepage": "https://github.com/kdw9291/desk-of-agents#readme",
+  "bugs": {
+    "url": "https://github.com/kdw9291/desk-of-agents/issues"
+  },
+  "author": "kdw9291 (https://github.com/kdw9291)",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kdw9291/desk-of-agents.git"
+  },
+  "bin": {
+    "desk-of-agents": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "prebuild": "node scripts/clean.mjs",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:pack": "node scripts/check-pack.mjs",
+    "start": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

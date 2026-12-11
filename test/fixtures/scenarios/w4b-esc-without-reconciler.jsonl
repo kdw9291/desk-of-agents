@@ -1,0 +1,7 @@
+// W4 변형: reconciler가 없으면 다음 입력까지 working, 30분 소식이 없으면 stale(알려진 한계)
+{"t":0,"hook":{"session_id":"s-e","hook_event_name":"UserPromptSubmit","prompt_id":"p1","prompt":"ping을 100번 해"}}
+{"t":100,"hook":{"session_id":"s-e","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"ping -n 100 127.0.0.1"}}}
+{"t":600000,"expect":{"s-e":"working"}}
+{"t":1800200,"expect":{"s-e":"stale"},"note":"STALE_AFTER 30분"}
+{"t":1900000,"hook":{"session_id":"s-e","hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"다시"}}
+{"t":1900100,"expect":{"s-e":"working"}}

@@ -1,0 +1,26 @@
+// W2. 세션 간 메시지 [O-1.2]: 송수신 짝짓기, 보낸 쪽 종료로 답할 수 없음, 답장 실패
+{"t":0,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"SessionStart","source":"startup","session_title":"lab-b"}}
+{"t":10,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"SessionStart","source":"startup","session_title":"lab-c"}}
+{"t":1000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"UserPromptSubmit","prompt_id":"b1","prompt":"sleep 60을 백그라운드로 돌려 줘"}}
+{"t":1100,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"PreToolUse","prompt_id":"b1","tool_name":"Bash","tool_use_id":"tb1","tool_input":{"command":"sleep 60","run_in_background":true}}}
+{"t":1200,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"PostToolUse","prompt_id":"b1","tool_name":"Bash","tool_use_id":"tb1","tool_input":{"command":"sleep 60","run_in_background":true},"tool_response":{"backgroundTaskId":"bg1"}}}
+{"t":1300,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"Stop","prompt_id":"b1","background_tasks":[{"id":"bg1","type":"shell","status":"running","command":"sleep 60"}]}}
+{"t":1400,"expect":{"s-b":"working","s-c":"idle"}}
+{"t":2000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"UserPromptSubmit","prompt_id":"c1","prompt":"lab-b에게 핑을 보내"}}
+{"t":2100,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"PreToolUse","prompt_id":"c1","tool_name":"ListAgents","tool_use_id":"tc1","tool_input":{}}}
+{"t":2200,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"PostToolUse","prompt_id":"c1","tool_name":"ListAgents","tool_use_id":"tc1","tool_input":{},"tool_response":{"listing":"lab-b [aea02b]"}}}
+{"t":3000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"PreToolUse","prompt_id":"c1","tool_name":"SendMessage","tool_use_id":"tc2","tool_input":{"to":"lab-b [aea02b]","summary":"lab-c ping to lab-b","message":"ping from lab-c","type":"message","recipient":"lab-b [aea02b]","recipient_kind":"name","content":"ping from lab-c"}}}
+{"t":3016,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"UserPromptSubmit","prompt_id":"b2","prompt":"<cross-session-message from=\"uds:\\\\.\\pipe\\LOCAL\\cc-msg-cccc\" from-name=\"lab-c\" from-mode=\"prompting\">\nping from lab-c\n</cross-session-message>"}}
+{"t":3020,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"PostToolUse","prompt_id":"c1","tool_name":"SendMessage","tool_use_id":"tc2","tool_input":{"to":"lab-b [aea02b]","summary":"lab-c ping to lab-b","message":"ping from lab-c"},"tool_response":{"success":true,"message":"긴 안내문","display":"lab-c ping to lab-b → sent to lab-b","msg_id":"m1"}}}
+{"t":3030,"expect":{"s-b":"working","s-c":"working"},"messages":[{"id":"m1","from":{"sessionId":"s-c","name":"lab-c"},"to":{"sessionId":"s-b","name":"lab-b"},"sendResult":"sent","reply":"awaiting","receivedAt":1800000003016,"preview":"ping from lab-c"}],"note":"수신이 송신 Post보다 먼저 도착해도 짝지어짐"}
+{"t":4000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-cccc","hook":{"session_id":"s-c","hook_event_name":"Stop","prompt_id":"c1","background_tasks":[]}}
+{"t":4100,"hook":{"session_id":"s-c","hook_event_name":"SessionEnd","reason":"other"}}
+{"t":4200,"expect":{"s-c":"ended"},"messages":[{"id":"m1","reply":"cannot_reply"}],"note":"보낸 쪽이 끝나 답할 수 없음"}
+{"t":5000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"PostToolUse","prompt_id":"b2","tool_name":"SendMessage","tool_use_id":"tb2","tool_input":{"to":"lab-c","summary":"pong","message":"pong from lab-b"},"tool_response":{"success":false,"message":"No agent named 'lab-c' is reachable.","display":"Not sent — no agent named 'lab-c' is reachable."}}}
+{"t":5100,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"PostToolUse","prompt_id":"b2","tool_name":"SendMessage","tool_use_id":"tb3","tool_input":{"to":"uds:\\\\.\\pipe\\LOCAL\\cc-msg-cccc","summary":"pong","message":"pong from lab-b"},"tool_response":{"success":false,"message":"Failed to send: ENOINBOX"}}}
+{"t":5200,"expect":{"s-b":"working"},"messages":[{"id":"m1","reply":"cannot_reply"},{"sendResult":"failed","reply":"not_applicable","failReason":"Not sent — no agent named 'lab-c' is reachable.","to":{"name":"lab-c"}},{"sendResult":"failed","reply":"not_applicable","to":{"sessionId":"s-c"}}]}
+{"t":6000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"Stop","prompt_id":"b2","background_tasks":[{"id":"bg1","type":"shell","status":"running"}]}}
+{"t":6100,"expect":{"s-b":"working"}}
+{"t":61000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"UserPromptSubmit","prompt_id":"b3","prompt":"<task-notification>\n<task-id>bg1</task-id>\n<status>completed</status>\n</task-notification>"}}
+{"t":62000,"socket":"\\\\.\\pipe\\LOCAL\\cc-msg-bbbb","hook":{"session_id":"s-b","hook_event_name":"Stop","prompt_id":"b3","background_tasks":[]}}
+{"t":62100,"expect":{"s-b":"done"}}

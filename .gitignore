@@ -1,0 +1,32 @@
+# 저장소에는 프로그램만 올린다. 진행 과정 문서와 실험은 로컬 전용.
+
+# --- 진행 과정 (dev-flow, 에이전트 지침) ---
+/PROJECT.md
+/STATUS.md
+/CLAUDE.md
+/AGENTS.md
+.dev-flow/
+/docs/conventions.md
+
+# --- 실험 폴더 (원본 hook 로그에 프롬프트·경로가 들어 있음) ---
+/hook-lab/
+
+# --- 로컬 Claude Code 설정 ---
+.claude/settings.local.json
+
+# --- 빌드·의존성 ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# --- 로그·환경 ---
+*.log
+.env
+.env.*
+
+# --- OS·에디터 ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

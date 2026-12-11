@@ -1,0 +1,7 @@
+// 서버가 늦게 켜짐: SessionStart를 못 봐도 lazy 생성, 이미 떠 있던 세션은 reconcile로 이름·상태를 얻고, 사라지면 종료
+{"t":0,"hook":{"session_id":"s-x","hook_event_name":"PreToolUse","prompt_id":"p9","tool_name":"Grep","tool_use_id":"t1","tool_input":{"pattern":"TODO"},"cwd":"/home/user/shop-api"}}
+{"t":10,"expect":{"s-x":"working"},"names":{"s-x":"shop-api"}}
+{"t":6000,"reconcile":[{"sessionId":"s-x","name":"주문 API 리팩터링","cwd":"/home/user/shop-api","status":"busy","backgroundState":null},{"sessionId":"s-old","name":"예전부터 떠 있던 세션","cwd":"/home/user/blog","status":"idle","backgroundState":null}]}
+{"t":6100,"expect":{"s-x":"working","s-old":"idle"},"names":{"s-x":"주문 API 리팩터링","s-old":"예전부터 떠 있던 세션"}}
+{"t":16000,"reconcile":[{"sessionId":"s-x","name":"주문 API 리팩터링","cwd":"/home/user/shop-api","status":"busy","backgroundState":null}]}
+{"t":16100,"expect":{"s-x":"working","s-old":"ended"},"note":"SessionEnd 없이 사라진 세션"}

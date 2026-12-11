@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`오피스 주간 그림 골든 > 전체 장면·연결선의 그리기 호출이 스냅샷과 같다 1`] = `"a704b88ab8755229dfabe2df09e0b690d6e6f5b0f73b23df95bd3b8915eaa32e"`;
+
+exports[`주방 그림 골든 > day 테마 전체 장면의 그리기 호출이 스냅샷과 같다 1`] = `"1393ef0b13708f98ba33eee24fd2c21f092561f66d7984faa7f5de40a93bbbdb"`;
+
+exports[`주방 그림 골든 > night 테마 전체 장면의 그리기 호출이 스냅샷과 같다 1`] = `"ce3758d6f92c2cb1675309f532a8af1b6895f0a85711867df393468997ac84dc"`;

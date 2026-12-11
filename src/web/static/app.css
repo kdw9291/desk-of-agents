@@ -1,0 +1,369 @@
+/* 화면 스타일. 색은 src/web/palette.ts의 PAGE_THEMES와 같고(테스트로 확인) 대비 4.5:1 이상이다. */
+:root {
+  --text: #111827;
+  --muted: #4b5563;
+  --background: #f9fafb;
+  --surface: #ffffff;
+  --warn: #b45309;
+  --danger: #b91c1c;
+  --border: #e5e7eb;
+  --borderStrong: #d1d5db;
+  --highlight: #fef3c7;
+  color-scheme: light;
+  font-family: system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+:root[data-theme='night'] {
+  --text: #e5e7eb;
+  --muted: #a1a7b3;
+  --background: #0f1117;
+  --surface: #181b24;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --border: #2a2f3c;
+  --borderStrong: #3a4050;
+  --highlight: #3d3417;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 24px 0 8px;
+}
+
+.header-side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.settings {
+  position: relative;
+}
+
+.settings summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 2px 8px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 4px;
+  list-style: none;
+}
+
+.settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings summary::before {
+  content: '⚙ ';
+}
+
+.settings[open] summary {
+  color: var(--text);
+}
+
+.settings-panel {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--borderStrong);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.settings-panel .setting {
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.setting-hint {
+  margin: 0;
+  max-width: 14rem;
+  white-space: normal;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.settings-panel select {
+  min-width: 7.5rem;
+}
+
+.setting select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--borderStrong);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+#connection {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+#connection[data-ok='false'] {
+  color: var(--danger);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.session[data-status='needs_input'] {
+  border-color: var(--danger);
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.session-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.activity,
+.subagents {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.session-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.wait-long {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.wait-very_long {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.unanswered {
+  color: var(--text);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.link-button,
+.hide-button {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--borderStrong);
+  border-radius: 4px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.hide-button:hover {
+  color: var(--text);
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-row {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.history-time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-name {
+  flex: none;
+  font-weight: 600;
+}
+
+.history-row[data-kind='needs_input'] .history-text,
+.history-row[data-kind='failed'] .history-text,
+.history-row[data-kind='message_failed'] .history-text {
+  color: var(--danger);
+}
+
+.message {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.message .chip {
+  flex: none;
+}
+
+.message-cannot_reply,
+.message-replied {
+  color: var(--muted);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+#office {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  image-rendering: pixelated;
+  border-radius: 6px;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 360px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.tooltip[hidden] {
+  display: none;
+}
+
+.tooltip-title {
+  font-size: 0.95rem;
+}
+
+.tooltip-line {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.session:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.session.flash {
+  animation: flash 1.2s ease-out;
+}
+
+@keyframes flash {
+  from {
+    background: var(--highlight);
+  }
+  to {
+    background: var(--surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session.flash {
+    animation: none;
+    background: var(--highlight);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

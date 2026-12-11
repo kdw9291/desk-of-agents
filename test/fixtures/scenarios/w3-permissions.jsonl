@@ -1,0 +1,21 @@
+// W3. 권한 승인과 거부 [O-1.6]: 승인은 Post로 풀리고, 거부는 이벤트가 없어 다음 입력에서 정리, 순서 역전
+{"t":0,"hook":{"session_id":"s-m","hook_event_name":"SessionStart","source":"startup","session_title":"lab-manual"}}
+{"t":1000,"hook":{"session_id":"s-m","hook_event_name":"UserPromptSubmit","prompt_id":"p1","prompt":"git status를 실행해"}}
+{"t":1100,"hook":{"session_id":"s-m","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"git status","description":"상태"}}}
+{"t":1106,"hook":{"session_id":"s-m","hook_event_name":"PermissionRequest","prompt_id":"p1","tool_name":"Bash","tool_input":{"command":"git status","description":"상태"},"permission_suggestions":[]}}
+{"t":1200,"expect":{"s-m":"needs_input"}}
+{"t":7106,"hook":{"session_id":"s-m","hook_event_name":"Notification","prompt_id":"p1","notification_type":"permission_prompt","message":"Claude needs your permission"}}
+{"t":7200,"expect":{"s-m":"needs_input"},"note":"6초 뒤 알림은 이미 대기 중이라 변화 없음"}
+{"t":9000,"hook":{"session_id":"s-m","hook_event_name":"PostToolUse","prompt_id":"p1","tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"git status","description":"상태"},"tool_response":{"stdout":"비밀 출력"}}}
+{"t":9010,"expect":{"s-m":"working"},"note":"승인 후 실행이 끝나 Post 도착"}
+{"t":10000,"hook":{"session_id":"s-m","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Bash","tool_use_id":"t2","tool_input":{"command":"rm -rf build"}}}
+{"t":10006,"hook":{"session_id":"s-m","hook_event_name":"PermissionRequest","prompt_id":"p1","tool_name":"Bash","tool_input":{"command":"rm -rf build"}}}
+{"t":15000,"expect":{"s-m":"needs_input"},"note":"사용자 거부(이벤트 없음): 실제로도 입력을 기다리는 중"}
+{"t":30000,"hook":{"session_id":"s-m","hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"그건 하지 말고 ls만 해"}}
+{"t":30010,"expect":{"s-m":"working"},"note":"다음 입력이 잔여 대기를 정리"}
+{"t":31000,"hook":{"session_id":"s-m","hook_event_name":"PermissionRequest","prompt_id":"p2","tool_name":"Bash","tool_input":{"command":"ls"}}}
+{"t":31006,"hook":{"session_id":"s-m","hook_event_name":"PreToolUse","prompt_id":"p2","tool_name":"Bash","tool_use_id":"t3","tool_input":{"command":"ls"}}}
+{"t":31100,"expect":{"s-m":"needs_input"},"note":"PermissionRequest가 Pre보다 먼저 도착"}
+{"t":32000,"hook":{"session_id":"s-m","hook_event_name":"PostToolUse","prompt_id":"p2","tool_name":"Bash","tool_use_id":"t3","tool_input":{"command":"ls"},"tool_response":{}}}
+{"t":33000,"hook":{"session_id":"s-m","hook_event_name":"Stop","prompt_id":"p2","background_tasks":[]}}
+{"t":33100,"expect":{"s-m":"done"}}

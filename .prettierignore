@@ -1,0 +1,11 @@
+dist/
+node_modules/
+coverage/
+hook-lab/
+.dev-flow/
+package-lock.json
+PROJECT.md
+STATUS.md
+CLAUDE.md
+AGENTS.md
+docs/conventions.md

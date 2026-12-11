@@ -1,0 +1,99 @@
+# desk-of-agents
+
+[![CI](https://github.com/kdw9291/desk-of-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/kdw9291/desk-of-agents/actions/workflows/ci.yml)
+
+A local pixel-art office that shows the live state of every Claude Code session on your machine, and the messages they send each other.
+
+[한국어](https://github.com/kdw9291/desk-of-agents/blob/main/README.ko.md)
+
+![Office skin](https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/office.gif)
+
+When you run several Claude Code sessions at once, it is hard to tell which one is working, which one is waiting for you, and which one just finished. Messages sent between sessions (`SendMessage`) are even harder to follow. desk-of-agents gives each session a desk, shows its state at a glance, and animates messages between desks.
+
+## Quick start
+
+Requires Node.js 22 or later.
+
+```sh
+npx desk-of-agents demo        # preview with fake sessions; installs nothing
+npx desk-of-agents install     # register hooks in ~/.claude/settings.json
+npx desk-of-agents             # start the dashboard at http://127.0.0.1:47821/
+npx desk-of-agents uninstall   # remove the hooks and the collector
+```
+
+- `install` copies a small collector script to `~/.desk-of-agents/collector.mjs` and adds async command hooks for 15 events. Your other settings and hooks are kept, a backup (`settings.json.desk-of-agents-<time>.bak`) is written first, and running it twice changes nothing. Add `--dry-run` to see what would change.
+- Sessions you open after `install` show up on the dashboard. The hooks run in the background, so Claude Code is not slowed down or blocked when the dashboard is not running.
+- Options: `--port <port>` (default 47821, remembered), `--no-open` (don't open a browser).
+
+## What you see
+
+| State       | Meaning                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| Working     | A turn or a background task is running. The bubble shows the current tool and target                              |
+| Needs input | Claude is waiting for you (permission prompt or question). The wait time grows on the name tag                    |
+| Done        | A turn finished in the last 3 minutes                                                                             |
+| Idle        | Nothing running                                                                                                   |
+| Failed      | The last turn ended with an API error (rate limit and so on)                                                      |
+| Unknown     | No news for 30 minutes while it should be busy, or just restored after a restart. Shown faded instead of guessing |
+| Ended       | The session closed. "Away" means its process vanished without a normal exit                                       |
+
+- **Subagents** stand next to their session's desk.
+- **Messages** fly between desks. Unanswered ones pile up as notes on the receiver's desk with a count; hover a desk to see who is waiting on whom. A message to a session that is not on screen goes through the door.
+- **Needs-input alerts**: turn on "Needs-input alerts" in settings to get a browser notification and a short sound when a session starts waiting for you. If you are looking at the dashboard tab, you only hear the sound. The dashboard tab must stay open.
+- **Settings (⚙)**: skin, day/night theme, Korean/English, alerts, sort, hide sessions. A recent-history list sits below the office.
+
+### Skins
+
+The same state model can be drawn as an office or as **Black & White Kitchen**, a grayscale kitchen where chefs cook, orders travel along a ticket rail, and finished plates stack up on the judging table. Switching skins keeps every state and animation in place. See the [office ↔ kitchen mapping](https://github.com/kdw9291/desk-of-agents/blob/main/docs/skins.md).
+
+![Kitchen skin](https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/kitchen.gif)
+
+### Night theme
+
+<p>
+  <img src="https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/office-night.png" alt="Office at night" width="49%">
+  <img src="https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/kitchen-night.png" alt="Kitchen at night" width="49%">
+</p>
+
+## Design
+
+```mermaid
+flowchart LR
+  CC[Claude Code hooks] -- async command hook --> COL[collector.mjs]
+  COL -- HTTP + token --> SRV[local server 127.0.0.1]
+  AG[claude agents --json] -- every 10-60 s --> SRV
+  SRV --> CORE[facts → derived state]
+  CORE -- SSE --> WEB[browser: scene model → skin]
+```
+
+- **Facts first, state second.** Hook events only record facts: open turn, running tool, pending permission, background tasks, failure, end. The state is then computed from those facts by a fixed priority: ended → unknown → needs input → working → failed → idle/done. A missed or reordered event (an Esc interrupt, a denied permission, a `Stop` that is not really the end) cannot leave a session stuck in a wrong state, because nothing depends on the order of transitions.
+- **Hooks plus a reconciler.** Some cases never produce a hook event (Esc, prompts that appear after approval, crashes). A reconciler reads `claude agents --json` every 10–60 seconds and corrects them.
+- **Hooks that never get in the way.** The collector is an async command hook. It always exits 0, prints nothing, and finishes even when the dashboard is off.
+- **Skins are strategies.** The browser turns the server view into a skin-independent scene model; a skin only draws it. Skins cannot import state logic or each other (enforced by ESLint), so the kitchen skin is a pure drawing layer.
+- **Built from measurements.** Behaviour the documentation does not pin down (message format, interrupt events, permission timing) was measured with a hook logger first, and those scenarios are kept as tests.
+- **No runtime dependencies.** `node:http`, Server-Sent Events and Canvas only.
+
+Compared with other pixel-office visualizers for Claude Code, desk-of-agents focuses on **messages between sessions** (flights, replies, unanswered piles, "cannot reply"), a **state machine backed by measured events**, and a **written security model**.
+
+## Privacy and security
+
+- The server listens on 127.0.0.1 only and makes no outside requests. Hook data never leaves your machine.
+- The collector forwards only a whitelist of fields. Text such as prompts and message summaries is cut to 120 characters, and messages are matched by hashes.
+- Requests need a random token and pass Host/Origin checks. Event data is never used to build commands. The page renders text only, under a Content Security Policy.
+- The npm package contains only `dist/`, the READMEs and `LICENSE` (checked in CI).
+- Out of scope: malicious programs running as your own OS user.
+
+## Known limitations
+
+- States that hooks cannot report (Esc interrupts, some permission prompts, crashes) are corrected by the reconciler, so they can lag by up to a minute.
+- Only sessions on this machine are shown. Cloud sessions and other machines are not.
+- Snapshots are kept for 24 hours. After a restart, sessions show as "Unknown" until they report again.
+
+## Development
+
+```sh
+npm ci
+npm test          # builds, then runs Vitest
+npm run lint
+npm run typecheck
+```

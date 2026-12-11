@@ -1,0 +1,22 @@
+// W1. 서브에이전트 백그라운드 실행 [O-1.1]: Stop이 와도 서브에이전트가 돌면 작업 중, 알림 턴 뒤에야 완료
+{"t":0,"hook":{"session_id":"s-a","hook_event_name":"SessionStart","source":"startup","session_title":"lab-a","cwd":"/home/user/project","transcript_path":"/home/user/.claude/t.jsonl"}}
+{"t":10,"expect":{"s-a":"idle"},"names":{"s-a":"lab-a"}}
+{"t":1000,"hook":{"session_id":"s-a","hook_event_name":"UserPromptSubmit","prompt_id":"p1","session_title":"lab-a","prompt":"주변 파일을 조사해 줘","permission_mode":"default"}}
+{"t":1100,"hook":{"session_id":"s-a","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Read","tool_use_id":"t1","tool_input":{"file_path":"/home/user/project/README.md"}}}
+{"t":1200,"hook":{"session_id":"s-a","hook_event_name":"PostToolUse","prompt_id":"p1","tool_name":"Read","tool_use_id":"t1","tool_input":{"file_path":"/home/user/project/README.md"},"tool_response":{"file":{"content":"비밀 내용"}}}}
+{"t":2000,"hook":{"session_id":"s-a","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Agent","tool_use_id":"t2","tool_input":{"description":"파일 조사","prompt":"긴 지시문","subagent_type":"Explore","run_in_background":true}}}
+{"t":2050,"hook":{"session_id":"s-a","hook_event_name":"SubagentStart","prompt_id":"p1","agent_id":"a1","agent_type":"Explore"}}
+{"t":2100,"hook":{"session_id":"s-a","hook_event_name":"PostToolUse","prompt_id":"p1","tool_name":"Agent","tool_use_id":"t2","tool_input":{"description":"파일 조사"},"tool_response":{"status":"async_launched"}}}
+{"t":3000,"hook":{"session_id":"s-a","hook_event_name":"PreToolUse","prompt_id":"p1","agent_id":"a1","agent_type":"Explore","tool_name":"Glob","tool_use_id":"t3","tool_input":{"pattern":"**/*.ts"}}}
+{"t":3100,"hook":{"session_id":"s-a","hook_event_name":"Stop","prompt_id":"p1","background_tasks":[{"id":"a1","type":"subagent","status":"running","description":"파일 조사"}],"last_assistant_message":"조사를 맡겼습니다"}}
+{"t":3150,"expect":{"s-a":"working"},"note":"Stop이 왔지만 서브에이전트가 돈다"}
+{"t":3200,"hook":{"session_id":"s-a","hook_event_name":"PostToolUse","prompt_id":"p1","agent_id":"a1","agent_type":"Explore","tool_name":"Glob","tool_use_id":"t3","tool_input":{"pattern":"**/*.ts"},"tool_response":{"filenames":[]}}}
+{"t":8000,"hook":{"session_id":"s-a","hook_event_name":"SubagentStop","prompt_id":"p1","agent_id":"a1","agent_type":"Explore","background_tasks":[]}}
+{"t":8010,"expect":{"s-a":"working"},"note":"메인이 아직 결과를 보고하지 않음"}
+{"t":8100,"hook":{"session_id":"s-a","hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"<task-notification>\n<task-id>a1</task-id>\n<output-file>/tmp/x.output</output-file>\n<status>completed</status>\n<summary>Agent completed</summary>\n</task-notification>"}}
+{"t":9000,"hook":{"session_id":"s-a","hook_event_name":"SubagentStop","prompt_id":"p2","agent_id":"internal","agent_type":"","background_tasks":[]}}
+{"t":9100,"hook":{"session_id":"s-a","hook_event_name":"Stop","prompt_id":"p2","background_tasks":[]}}
+{"t":9200,"expect":{"s-a":"done"}}
+{"t":189200,"expect":{"s-a":"idle"},"note":"DONE_HOLD 3분 경과"}
+{"t":190000,"hook":{"session_id":"s-a","hook_event_name":"SessionEnd","reason":"other"}}
+{"t":190010,"expect":{"s-a":"ended"}}

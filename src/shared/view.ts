@@ -1,0 +1,101 @@
+// 서버 → 브라우저로 보내는 뷰 모델. web은 이 타입만 안다.
+import type { PromptInfo } from './prompt.js';
+
+export const SESSION_STATUSES = [
+  'working',
+  'needs_input',
+  'done',
+  'idle',
+  'failed',
+  'stale',
+  'ended',
+] as const;
+
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+
+export interface ToolView {
+  name: string;
+  target: string;
+}
+
+export interface SubagentView {
+  id: string;
+  type: string;
+  status: 'running' | 'finished';
+  lastTool: ToolView | null;
+  needsInput: boolean;
+}
+
+export interface SessionView {
+  id: string;
+  name: string;
+  cwd: string | null;
+  status: SessionStatus;
+  /** needs_input에 들어간 시각(대기 시간 표시) */
+  needsInputSince: number | null;
+  lastPrompt: PromptInfo | null;
+  lastTool: ToolView | null;
+  /** 지금 승인을 기다리는 도구 */
+  pending: ToolView | null;
+  error: string | null;
+  endedReason: string | null;
+  backgroundRunning: number;
+  subagents: SubagentView[];
+  /** 이 세션 앞으로 온, 아직 답하지 않은 메시지 수 */
+  unanswered: number;
+  lastEventAt: number | null;
+}
+
+export type SendResultKind = 'sent' | 'failed' | 'unknown';
+export type ReplyState = 'awaiting' | 'replied' | 'cannot_reply' | 'not_applicable';
+
+export interface PartyView {
+  sessionId: string | null;
+  name: string;
+}
+
+export interface MessageView {
+  id: string;
+  from: PartyView;
+  to: PartyView;
+  summary: string;
+  preview: string;
+  sentAt: number | null;
+  receivedAt: number | null;
+  sendResult: SendResultKind;
+  failReason: string | null;
+  reply: ReplyState;
+}
+
+export type HistoryKind =
+  | 'started'
+  | 'needs_input'
+  | 'resolved'
+  | 'done'
+  | 'failed'
+  | 'ended'
+  | 'message_sent'
+  | 'message_failed';
+
+/** 최근 이력 한 줄(오래된 것부터) */
+export interface HistoryView {
+  id: string;
+  at: number;
+  sessionId: string;
+  /** 그 시점의 세션 이름 */
+  name: string;
+  kind: HistoryKind;
+  /** needs_input: 도구·대상, failed: 오류, ended: 이유, message_*: 요약 */
+  detail: string;
+  /** resolved: 입력을 기다린 시간 */
+  waitedMs: number | null;
+  /** message_*: 받는 쪽 이름 */
+  to: string | null;
+}
+
+export interface OfficeView {
+  generatedAt: number;
+  sessions: SessionView[];
+  messages: MessageView[];
+  history: HistoryView[];
+}

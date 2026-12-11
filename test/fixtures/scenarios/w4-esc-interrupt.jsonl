@@ -1,0 +1,11 @@
+// W4. Esc 중단 [O-1.7]: 이벤트가 없어 working에 갇히지만 reconcile(status=idle)이 보정
+{"t":0,"hook":{"session_id":"s-e","hook_event_name":"SessionStart","source":"startup","session_title":"lab-esc"}}
+{"t":1000,"hook":{"session_id":"s-e","hook_event_name":"UserPromptSubmit","prompt_id":"p1","prompt":"ping을 100번 해"}}
+{"t":1100,"hook":{"session_id":"s-e","hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"ping -n 100 127.0.0.1"}}}
+{"t":3000,"reconcile":[{"sessionId":"s-e","name":"lab-esc","cwd":null,"status":"busy","backgroundState":null}]}
+{"t":3100,"expect":{"s-e":"working"}}
+{"t":5000,"expect":{"s-e":"working"},"note":"Esc를 눌렀지만 이벤트가 없음(아직 틀린 표시)"}
+{"t":13000,"reconcile":[{"sessionId":"s-e","name":"lab-esc","cwd":null,"status":"idle","backgroundState":null}]}
+{"t":13100,"expect":{"s-e":"idle"},"note":"reconcile이 중단으로 보정(✓ 생략)"}
+{"t":20000,"hook":{"session_id":"s-e","hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"다시 해"}}
+{"t":20100,"expect":{"s-e":"working"}}

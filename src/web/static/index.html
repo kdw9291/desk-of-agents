@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>desk-of-agents</title>
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>desk-of-agents</h1>
+      <div class="header-side">
+        <details id="settings" class="settings">
+          <summary data-i18n="settings">설정</summary>
+          <div class="settings-panel">
+            <label class="setting">
+              <span data-i18n="language">언어</span>
+              <select id="language"></select>
+            </label>
+            <label class="setting">
+              <span data-i18n="theme">테마</span>
+              <select id="theme"></select>
+            </label>
+            <label class="setting">
+              <span data-i18n="skin">스킨</span>
+              <select id="skin"></select>
+            </label>
+            <label class="setting">
+              <span data-i18n="notify">입력 필요 알림</span>
+              <input type="checkbox" id="notify" />
+            </label>
+            <p id="notify-hint" class="setting-hint" hidden></p>
+          </div>
+        </details>
+        <span id="connection" data-ok="false" data-i18n="connecting">연결하는 중</span>
+      </div>
+    </header>
+    <main>
+      <canvas id="office" aria-hidden="true"></canvas>
+      <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+      <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+      <section aria-labelledby="sessions-title">
+        <div class="section-head">
+          <h2 id="sessions-title" data-i18n="sessions">세션</h2>
+          <div class="section-tools">
+            <button type="button" id="show-hidden" class="link-button" hidden></button>
+            <label class="setting">
+              <span data-i18n="sort">정렬</span>
+              <select id="sort"></select>
+            </label>
+          </div>
+        </div>
+        <ul id="sessions" class="sessions"></ul>
+        <p id="sessions-empty" class="empty" data-i18n="sessionsEmpty">
+          아직 세션이 없습니다. Claude Code 세션에서 무엇이든 입력하면 여기에 나타납니다.
+        </p>
+      </section>
+      <section aria-labelledby="messages-title">
+        <div class="section-head">
+          <h2 id="messages-title" data-i18n="messages">세션 간 메시지</h2>
+          <label class="setting">
+            <input type="checkbox" id="unanswered-only" />
+            <span data-i18n="unansweredOnly">답 안 된 것만</span>
+          </label>
+        </div>
+        <ul id="messages" class="messages"></ul>
+        <p id="messages-empty" class="empty" data-i18n="messagesEmpty">
+          주고받은 메시지가 없습니다.
+        </p>
+      </section>
+      <section aria-labelledby="history-title">
+        <div class="section-head">
+          <h2 id="history-title" data-i18n="historyTitle">최근 이력</h2>
+          <label class="setting">
+            <span data-i18n="historyFilter">세션</span>
+            <select id="history-filter"></select>
+          </label>
+        </div>
+        <ol id="history" class="history"></ol>
+        <p id="history-empty" class="empty" data-i18n="historyEmpty">아직 이력이 없습니다.</p>
+      </section>
+    </main>
+  </body>
+</html>
