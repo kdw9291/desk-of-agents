@@ -40,7 +40,7 @@ npx desk-of-agents uninstall   # remove the hooks and the collector
 - **Subagents** stand next to their session's desk.
 - **Messages** fly between desks. Unanswered ones pile up as notes on the receiver's desk with a count; hover a desk to see who is waiting on whom. A message to a session that is not on screen goes through the door.
 - **Needs-input alerts**: turn on "Needs-input alerts" in settings to get a browser notification and a short sound when a session starts waiting for you. If you are looking at the dashboard tab, you only hear the sound. The dashboard tab must stay open.
-- **Click a desk to open the session** (Windows): a running terminal session's window comes to the front, a session in the Claude desktop app brings the app forward, and an ended session resumes with `claude --resume` in a new window. Hover a desk to see what a click will do. Windows Terminal brings the window forward but cannot pick the tab. macOS is not supported yet.
+- **Click a desk to open the session** (Windows, macOS): a running terminal session's window comes to the front, a session in the Claude desktop app brings the app forward, and an ended session resumes with `claude --resume` in a new window. Hover a desk to see what a click will do. On Windows, Windows Terminal brings the window forward but cannot pick the tab. On macOS, Terminal and iTerm2 are supported down to the tab (the first click asks for automation permission), ended sessions resume in a new Terminal window, and other terminals are not supported.
 - **Settings (⚙)**: skin, day/night theme, Korean/English, alerts, sort, hide sessions. A recent-history list sits below the office.
 
 ### Skins
@@ -81,7 +81,7 @@ Compared with other pixel-office visualizers for Claude Code, desk-of-agents foc
 - The server listens on 127.0.0.1 only and makes no outside requests. Hook data never leaves your machine.
 - The collector forwards only a whitelist of fields. Text such as prompts and message summaries is cut to 120 characters, and messages are matched by hashes.
 - Requests need a random token and pass Host/Origin checks. The page renders text only, under a Content Security Policy.
-- Opening a session window runs only fixed Windows programs by absolute path. The only values taken from events are a session id checked as a UUID and a process number checked as an integer. The folder is passed as the working directory, never as command text. The page sends only the session id, with a token that changes on every server start, and can trigger at most one launch per second.
+- Opening a session window runs only fixed system programs by absolute path (`cmd.exe` and `powershell.exe` on Windows, `osascript` and `open` on macOS). The only values taken from events are a session id checked as a UUID and a process number checked as an integer. The folder is passed as the working directory (on macOS as a script argument quoted with `quoted form of`), never as command text. The page sends only the session id, with a token that changes on every server start, and can trigger at most one launch per second.
 - The npm package contains only `dist/`, the READMEs and `LICENSE` (checked in CI).
 - Out of scope: malicious programs running as your own OS user.
 
