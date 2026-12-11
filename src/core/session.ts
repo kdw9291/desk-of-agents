@@ -33,6 +33,14 @@ export function applyEvent(prev: SessionFacts, event: SanitizedEvent): SessionFa
   if (event.cwd) f.cwd = event.cwd;
   if (event.permissionMode) f.permissionMode = event.permissionMode;
   if (event.sessionTitle) f.title = event.sessionTitle;
+  if (event.pid !== undefined) f.pid = event.pid;
+  if (event.entrypoint !== undefined) f.entrypoint = event.entrypoint;
+  if (
+    event.event === 'UserPromptSubmit' ||
+    (event.event === 'SessionStart' && event.source === 'resume')
+  ) {
+    f.prompted = true;
+  }
 
   // 종료된 세션은 새 시작·새 입력으로만 되살아난다. 그 밖의 늦은 이벤트는 상태에 반영하지 않는다.
   if (f.ended && event.event !== 'SessionStart' && event.event !== 'UserPromptSubmit') return f;

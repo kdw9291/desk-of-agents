@@ -10,6 +10,7 @@ import {
   type SendResult,
   type ToolInfo,
 } from '../shared/event.js';
+import { parseEntrypoint, parsePid } from '../shared/origin.js';
 import type { PromptInfo } from '../shared/prompt.js';
 import { preview } from '../shared/text.js';
 
@@ -66,6 +67,11 @@ export function parseIncomingEvent(body: unknown): SanitizedEvent | null {
     const value = str(body, key, limit);
     if (value !== undefined) target[key] = value;
   }
+
+  const pid = parsePid(get(body, 'pid'));
+  if (pid !== undefined) out.pid = pid;
+  const entrypoint = parseEntrypoint(get(body, 'entrypoint'));
+  if (entrypoint !== undefined) out.entrypoint = entrypoint;
 
   const isInterrupt = get(body, 'isInterrupt');
   if (typeof isInterrupt === 'boolean') out.isInterrupt = isInterrupt;

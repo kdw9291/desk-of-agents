@@ -4,6 +4,7 @@
 //  - execFile + 인자 배열(shell 없음). 출력은 크기 제한 1MB, 타임아웃 5초, JSON 스키마 검증.
 import { execFile } from 'node:child_process';
 import type { AgentObservation } from '../core/index.js';
+import { parsePid } from '../shared/origin.js';
 import { preview } from '../shared/text.js';
 
 export const AGENTS_COMMAND = 'claude';
@@ -77,6 +78,7 @@ export function parseAgents(stdout: string): AgentObservation[] {
         typeof status === 'string' && STATUSES.has(status)
           ? (status as AgentObservation['status'])
           : null,
+      pid: parsePid(item['pid']) ?? null,
       backgroundState:
         typeof state === 'string' && BACKGROUND_STATES.has(state)
           ? (state as AgentObservation['backgroundState'])

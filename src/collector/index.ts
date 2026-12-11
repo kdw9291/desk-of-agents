@@ -84,6 +84,8 @@ async function main(): Promise<void> {
   const event = sanitize(JSON.parse(input), {
     now: receivedAt,
     socket: process.env['CLAUDE_CODE_MESSAGING_SOCKET'],
+    pid: process.env['CLAUDE_PID'],
+    entrypoint: process.env['CLAUDE_CODE_ENTRYPOINT'],
     hash,
   });
   if (!event) return;

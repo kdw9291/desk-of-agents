@@ -6,6 +6,7 @@ import {
   type OfficeState,
   type SessionFacts,
 } from '../core/index.js';
+import { parseEntrypoint, parsePid } from '../shared/origin.js';
 import type { HistoryKind, HistoryView } from '../shared/view.js';
 
 export const SNAPSHOT_VERSION = 1;
@@ -129,6 +130,13 @@ function parseSession(raw: unknown): SessionFacts | null {
       tombstones: (raw['tombstones'] as unknown[]).filter(
         (t): t is string => typeof t === 'string',
       ),
+      // pid·실행 위치·대화 여부는 나중에 더한 필드라 옛 스냅샷에는 없다
+      pid: parsePid(raw['pid']) ?? null,
+      entrypoint: parseEntrypoint(raw['entrypoint']) ?? null,
+      prompted:
+        typeof raw['prompted'] === 'boolean'
+          ? raw['prompted']
+          : raw['lastPrompt'] != null || raw['turnStartedAt'] != null,
       restored: true,
       seenByReconciler: false,
     };
