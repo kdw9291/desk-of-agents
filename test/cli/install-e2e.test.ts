@@ -9,10 +9,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOME_ENV } from '../../src/shared/config.js';
+import { freePort } from './free-port.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const cli = join(root, 'dist/cli.js');
-const port = 40000 + Math.floor(Math.random() * 20000);
+let port = 0;
 
 let home: string;
 let env: NodeJS.ProcessEnv;
@@ -66,7 +67,8 @@ function runRegisteredHook(event: string, payload: Record<string, unknown>): Pro
   });
 }
 
-beforeAll(() => {
+beforeAll(async () => {
+  port = await freePort();
   home = mkdtempSync(join(tmpdir(), 'doa-e2e-'));
   mkdirSync(join(home, '.claude'));
   writeFileSync(settingsPath(), JSON.stringify(ORIGINAL, null, 2));
