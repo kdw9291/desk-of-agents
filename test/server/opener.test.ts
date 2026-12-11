@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   focusScript,
-  macResumeCommand,
+  macCommands,
+  MAC_ITERM_FOCUS,
+  MAC_TERMINAL_FOCUS,
   Opener,
   systemRoot,
   windowsCommand,
@@ -92,27 +94,131 @@ describe('systemRoot', () => {
   });
 });
 
-describe('macResumeCommand', () => {
-  it('폴더와 id를 AppleScript 소스가 아닌 인자로 넘기고 quoted form of로 인용한다', () => {
+describe('macCommands', () => {
+  const MAC_DIR = '/Users/a/test dir \'q"; do shell script "x';
+
+  it('이어 열기: 폴더와 id를 AppleScript 소스가 아닌 인자로 넘기고 quoted form of로 인용한다', () => {
     // when
-    const command = macResumeCommand(
-      request({ cwd: '/Users/a/test dir \'q"; do shell script "x' }),
-    );
+    const [command] = macCommands(request({ cwd: MAC_DIR }), false);
     // then
-    expect(command.file).toBe('/usr/bin/osascript');
-    expect(command.args[1]).toContain('quoted form of dirPath');
-    expect(command.args[1]).not.toContain('Users');
-    expect(command.args.slice(2)).toEqual(['/Users/a/test dir \'q"; do shell script "x', ID]);
+    expect(command?.file).toBe('/usr/bin/osascript');
+    expect(command?.args[1]).toContain('quoted form of dirPath');
+    expect(command?.args[1]).not.toContain('Users');
+    expect(command?.args.slice(2)).toEqual([MAC_DIR, ID]);
+  });
+
+  it('창 이동: Terminal 다음 iTerm2 순서로, pid만 인자로 넘긴다', () => {
+    // when
+    const commands = macCommands(request({ action: 'focus', pid: 4321 }), true);
+    // then
+    expect(commands.map((c) => c.args)).toEqual([
+      ['-e', MAC_TERMINAL_FOCUS, '4321'],
+      ['-e', MAC_ITERM_FOCUS, '4321'],
+    ]);
+    expect(commands.every((c) => c.file === '/usr/bin/osascript')).toBe(true);
+  });
+
+  it('iTerm2가 없으면 iTerm2 스크립트를 부르지 않는다(앱 찾기 창 방지)', () => {
+    // then
+    expect(macCommands(request({ action: 'focus' }), false)).toHaveLength(1);
+  });
+
+  it('창 이동 스크립트는 pid를 정수로 바꾸고 claude·node 프로세스만 다룬다', () => {
+    // then
+    for (const script of [MAC_TERMINAL_FOCUS, MAC_ITERM_FOCUS]) {
+      expect(script).toContain('(item 1 of argv) as integer');
+      expect(script).toContain('/bin/ps -o comm= -p');
+      expect(script).toContain('does not contain "claude"');
+      expect(script).toContain('tty of');
+    }
+  });
+
+  it('데스크톱 앱 세션은 앱을 앞으로(절대 경로 open)', () => {
+    // then
+    expect(macCommands(request({ action: 'desktop' }), false)).toEqual([
+      { file: '/usr/bin/open', args: ['-a', 'Claude'], timeoutMs: expect.any(Number) as number },
+    ]);
+  });
+
+  it('UUID가 아닌 id·정수가 아닌 pid로는 명령을 만들지 않는다', () => {
+    // then
+    expect(() => macCommands(request({ sessionId: `${ID}' ; rm` }), false)).toThrow();
+    expect(() => macCommands(request({ action: 'focus', pid: 1.5 }), false)).toThrow();
   });
 });
 
 describe('Opener', () => {
-  it('Windows가 아니면 아무것도 실행하지 않는다', async () => {
+  it('Windows·macOS가 아니면 아무것도 실행하지 않는다', async () => {
     // given
-    const { target, run } = opener(0, 'darwin');
+    const { target, run } = opener(0, 'linux');
     // then
     await expect(target.open(request())).resolves.toEqual({ ok: false, reason: 'unsupported_os' });
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it('macOS: Terminal에서 못 찾으면 iTerm2를 시도하고, 둘 다 없으면 window_not_found', async () => {
+    // given
+    const run = vi.fn<RunCommand>(() => Promise.resolve(1));
+    const target = new Opener({
+      platform: 'darwin',
+      run,
+      isFolder: () => true,
+      hasIterm: () => true,
+    });
+    // then
+    await expect(target.open(request({ action: 'focus' }))).resolves.toEqual({
+      ok: false,
+      reason: 'window_not_found',
+    });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('macOS: iTerm2에서 찾으면 ok', async () => {
+    // given
+    const run = vi.fn<RunCommand>().mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    const target = new Opener({
+      platform: 'darwin',
+      run,
+      isFolder: () => true,
+      hasIterm: () => true,
+    });
+    // then
+    await expect(target.open(request({ action: 'focus' }))).resolves.toEqual({ ok: true });
+  });
+
+  it('macOS: 이어 열기는 POSIX 절대 경로만', async () => {
+    // given
+    const run = vi.fn<RunCommand>(() => Promise.resolve(0));
+    const target = new Opener({
+      platform: 'darwin',
+      run,
+      isFolder: () => true,
+      hasIterm: () => false,
+    });
+    // then
+    await expect(target.open(request({ cwd: '/Users/a/work' }))).resolves.toEqual({ ok: true });
+    await expect(target.open(request({ cwd: 'C:\\work' }))).resolves.toEqual({
+      ok: false,
+      reason: 'folder_missing',
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('macOS: 시간 초과(자동화 권한 창 무응답)면 다음 터미널을 시도하지 않는다', async () => {
+    // given
+    const run = vi.fn<RunCommand>(() => Promise.resolve('timeout'));
+    const target = new Opener({
+      platform: 'darwin',
+      run,
+      isFolder: () => true,
+      hasIterm: () => true,
+    });
+    // then
+    await expect(target.open(request({ action: 'focus' }))).resolves.toEqual({
+      ok: false,
+      reason: 'timeout',
+    });
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('없는 폴더나 상대 경로면 이어 열지 않는다', async () => {

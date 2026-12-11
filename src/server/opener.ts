@@ -2,14 +2,15 @@
 // 근거: .dev-flow/research/05-open-session.md, 위협 모델 04-data-privacy.md §5
 //
 // 안전 규칙
-//  - OS 프로그램(cmd.exe, powershell.exe)은 절대 경로로 부른다. PATH의 같은 이름 프로그램을 막는다.
+//  - OS 프로그램(cmd.exe, powershell.exe, osascript, open)은 절대 경로로 부른다. PATH의 같은 이름 프로그램을 막는다.
 //  - 셸 문자열에 들어가는 외부 값은 정규식으로 검증한 세션 UUID와 정수 pid뿐이다.
 //    작업 폴더는 명령 문자열이 아니라 spawn의 cwd 옵션으로만 넘긴다.
 //  - 실제 실행은 주입받은 run이 한다(테스트에서는 아무것도 실행하지 않는다). 모든 실행에 타임아웃.
-//  - Windows 외 OS는 실기기 확인 전이라 실행하지 않는다.
+//  - macOS는 AppleScript(Terminal·iTerm2)로 한다. 실기기 확인 전(.dev-flow/research/05-mac-checklist.md).
+//    폴더·id·pid는 AppleScript 소스가 아니라 argv로 넘긴다. Linux는 실행하지 않는다.
 import { spawn } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
-import { win32 } from 'node:path';
+import { posix, win32 } from 'node:path';
 
 export type OpenTarget = 'focus' | 'desktop' | 'resume';
 
@@ -49,6 +50,11 @@ const SYSTEM_ROOT = /^[A-Za-z]:\\[A-Za-z0-9 ._\\-]*$/;
 const LAUNCH_TIMEOUT_MS = 5000;
 /** PowerShell은 C# 형식 컴파일(Add-Type)에 1~2초가 걸린다 */
 const FOCUS_TIMEOUT_MS = 10_000;
+/** macOS는 처음 쓸 때 "자동화 권한" 확인 창이 떠서 사용자가 누를 때까지 기다린다 */
+const MAC_TIMEOUT_MS = 20_000;
+const OSASCRIPT = '/usr/bin/osascript';
+const MAC_OPEN = '/usr/bin/open';
+export const ITERM_APP = '/Applications/iTerm.app';
 
 /** focus 스크립트의 종료 코드 → 실패 이유 */
 const FOCUS_EXIT: Readonly<Record<number, OpenFailure>> = {
@@ -156,26 +162,108 @@ export function windowsCommand(request: OpenRequest, root: string): Command {
 }
 
 /**
- * macOS: 새 Terminal 창에서 이어 열기. 폴더와 id는 AppleScript 소스가 아니라 argv로 넘기고
- * 스크립트 안에서 quoted form of로 셸 인용한다. 실기기 확인 전이라 아직 실행하지 않는다.
+ * AppleScript 공통 앞부분: argv의 pid(정수로 바꿈)가 claude·node 프로세스인지 보고 그 tty를 ttyPath에 둔다.
+ * 쓰는 셸 명령은 고정 문자열 + 정수뿐이다. tty가 없으면(데스크톱 앱 세션 등) 오류로 끝낸다.
  */
-export function macResumeCommand(request: OpenRequest): Command {
-  if (!isSessionUuid(request.sessionId)) throw new Error('세션 id가 UUID가 아닙니다.');
-  const script = [
-    'on run argv',
-    'set dirPath to item 1 of argv',
-    'set sid to item 2 of argv',
-    'tell application "Terminal"',
-    'do script "cd " & quoted form of dirPath & " && claude --resume " & quoted form of sid',
-    'activate',
-    'end tell',
-    'end run',
-  ].join('\n');
-  return {
-    file: '/usr/bin/osascript',
-    args: ['-e', script, request.cwd ?? '', request.sessionId],
-    timeoutMs: LAUNCH_TIMEOUT_MS,
-  };
+const MAC_TTY_PRELUDE = [
+  'set pidNum to (item 1 of argv) as integer',
+  'set procName to do shell script "/bin/ps -o comm= -p " & pidNum',
+  'if procName does not contain "claude" and procName does not contain "node" then error "not claude" number 5',
+  'set ttyName to do shell script "/bin/ps -o tty= -p " & pidNum & " | /usr/bin/tr -d \' \'"',
+  'if ttyName is "" or ttyName starts with "?" then error "no tty" number 3',
+  'set ttyPath to "/dev/" & ttyName',
+];
+
+/** Terminal: 그 tty의 탭을 고르고 창을 맨 앞으로. 실행 중이 아니면 띄우지 않는다 */
+export const MAC_TERMINAL_FOCUS = [
+  'on run argv',
+  ...MAC_TTY_PRELUDE,
+  'if application "Terminal" is not running then error "not running" number 3',
+  'tell application "Terminal"',
+  'repeat with w in windows',
+  'repeat with t in tabs of w',
+  'if tty of t is ttyPath then',
+  'set selected of t to true',
+  'set index of w to 1',
+  'activate',
+  'return "found"',
+  'end if',
+  'end repeat',
+  'end repeat',
+  'end tell',
+  'error "not found" number 3',
+  'end run',
+].join('\n');
+
+/** iTerm2: 그 tty의 세션·탭·창을 고르고 앞으로. 설치돼 있을 때만 부른다(없는 앱을 가리키면 "앱 찾기" 창이 뜬다) */
+export const MAC_ITERM_FOCUS = [
+  'on run argv',
+  ...MAC_TTY_PRELUDE,
+  'if application "iTerm2" is not running then error "not running" number 3',
+  'tell application "iTerm2"',
+  'repeat with w in windows',
+  'repeat with t in tabs of w',
+  'repeat with s in sessions of t',
+  'if tty of s is ttyPath then',
+  'select w',
+  'select t',
+  'select s',
+  'activate',
+  'return "found"',
+  'end if',
+  'end repeat',
+  'end repeat',
+  'end repeat',
+  'end tell',
+  'error "not found" number 3',
+  'end run',
+].join('\n');
+
+/** 새 Terminal 창에서 이어 열기. 폴더와 id는 argv로 받아 quoted form of로 셸 인용한다 */
+export const MAC_TERMINAL_RESUME = [
+  'on run argv',
+  'set dirPath to item 1 of argv',
+  'set sid to item 2 of argv',
+  'tell application "Terminal"',
+  'do script "cd " & quoted form of dirPath & " && claude --resume " & quoted form of sid',
+  'activate',
+  'end tell',
+  'end run',
+].join('\n');
+
+function positivePid(pid: number | null): number {
+  if (pid === null || !Number.isInteger(pid) || pid <= 0)
+    throw new Error('pid는 양의 정수여야 합니다.');
+  return pid;
+}
+
+/** macOS 명령들. 앞의 것이 실패하면 다음 것을 시도한다(창 이동: Terminal → iTerm2) */
+export function macCommands(request: OpenRequest, hasIterm: boolean): Command[] {
+  if (request.action === 'resume') {
+    if (!isSessionUuid(request.sessionId)) throw new Error('세션 id가 UUID가 아닙니다.');
+    return [
+      {
+        file: OSASCRIPT,
+        args: ['-e', MAC_TERMINAL_RESUME, request.cwd ?? '', request.sessionId],
+        timeoutMs: MAC_TIMEOUT_MS,
+      },
+    ];
+  }
+  if (request.action === 'desktop') {
+    return [{ file: MAC_OPEN, args: ['-a', 'Claude'], timeoutMs: LAUNCH_TIMEOUT_MS }];
+  }
+  const pid = String(positivePid(request.pid));
+  const commands: Command[] = [
+    { file: OSASCRIPT, args: ['-e', MAC_TERMINAL_FOCUS, pid], timeoutMs: MAC_TIMEOUT_MS },
+  ];
+  if (hasIterm) {
+    commands.push({
+      file: OSASCRIPT,
+      args: ['-e', MAC_ITERM_FOCUS, pid],
+      timeoutMs: MAC_TIMEOUT_MS,
+    });
+  }
+  return commands;
 }
 
 export interface OpenerOptions {
@@ -183,19 +271,25 @@ export interface OpenerOptions {
   run: RunCommand;
   env?: NodeJS.ProcessEnv;
   isFolder?: (path: string) => boolean;
+  /** macOS에 iTerm2가 설치돼 있는가 */
+  hasIterm?: () => boolean;
 }
 
 export class Opener {
   private readonly env: NodeJS.ProcessEnv;
   private readonly isFolder: (path: string) => boolean;
+  private readonly hasIterm: () => boolean;
 
   constructor(private readonly options: OpenerOptions) {
     this.env = options.env ?? process.env;
     this.isFolder = options.isFolder ?? isExistingFolder;
+    this.hasIterm = options.hasIterm ?? (() => isExistingFolder(ITERM_APP));
   }
 
   async open(request: OpenRequest): Promise<OpenResult> {
-    if (this.options.platform !== 'win32') return { ok: false, reason: 'unsupported_os' };
+    const { platform } = this.options;
+    if (platform !== 'win32' && platform !== 'darwin')
+      return { ok: false, reason: 'unsupported_os' };
     if (request.action === 'resume' && !isSessionUuid(request.sessionId)) {
       return { ok: false, reason: 'invalid_session' };
     }
@@ -203,17 +297,34 @@ export class Opener {
       return { ok: false, reason: 'window_not_found' };
     }
     if (request.action === 'resume') {
-      if (!request.cwd || !win32.isAbsolute(request.cwd) || !this.isFolder(request.cwd)) {
+      const absolute = platform === 'win32' ? win32.isAbsolute : posix.isAbsolute;
+      if (!request.cwd || !absolute(request.cwd) || !this.isFolder(request.cwd)) {
         return { ok: false, reason: 'folder_missing' };
       }
     }
+    return platform === 'win32' ? this.openWindows(request) : this.openMac(request);
+  }
+
+  private async openWindows(request: OpenRequest): Promise<OpenResult> {
     const result = await this.options.run(windowsCommand(request, systemRoot(this.env)));
     if (result === 'timeout') return { ok: false, reason: 'timeout' };
     if (result === 'error') return { ok: false, reason: 'launch_failed' };
     if (result === 0) return { ok: true };
-    if (request.action !== 'resume')
+    if (request.action !== 'resume') {
       return { ok: false, reason: FOCUS_EXIT[result] ?? 'launch_failed' };
+    }
     return { ok: false, reason: 'launch_failed' };
+  }
+
+  private async openMac(request: OpenRequest): Promise<OpenResult> {
+    let last: RunResult = 'error';
+    for (const command of macCommands(request, this.hasIterm())) {
+      last = await this.options.run(command);
+      if (last === 0) return { ok: true };
+      if (last === 'timeout') return { ok: false, reason: 'timeout' };
+    }
+    if (last === 'error') return { ok: false, reason: 'launch_failed' };
+    return { ok: false, reason: request.action === 'focus' ? 'window_not_found' : 'launch_failed' };
   }
 }
 
