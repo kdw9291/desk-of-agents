@@ -220,8 +220,9 @@ export const MAC_ITERM_FOCUS = [
 ].join('\n');
 
 /**
- * Claude 데스크톱 앱: pid의 조상(최대 6단계)에 Claude.app 프로세스가 있을 때만 앱을 앞으로.
- * Windows의 "콘솔이 없으면 조상의 앱 창"과 같은 대체 경로. hook 없이 보정기로만 잡힌 데스크톱 세션용
+ * 조상 앱 앞으로: pid의 조상(최대 6단계) 중 가장 가까운 Claude.app·Warp.app·cmux.app을 앞으로.
+ * Windows의 "콘솔이 없으면 조상의 앱 창"과 같은 대체 경로. hook 없이 보정기로만 잡힌 데스크톱 세션,
+ * 그리고 AppleScript로 탭을 고를 수 없는 터미널(Warp, cmux)용. 이 터미널들은 창까지만 앞으로 온다
  */
 export const MAC_APP_FOCUS = [
   'on run argv',
@@ -237,6 +238,12 @@ export const MAC_APP_FOCUS = [
   'set parentName to do shell script "/bin/ps -o comm= -p " & current',
   'if parentName contains "/Claude.app/" then',
   'tell application "Claude" to activate',
+  'return "found"',
+  'else if parentName contains "/Warp.app/" then',
+  'tell application "Warp" to activate',
+  'return "found"',
+  'else if parentName contains "/cmux.app/" then',
+  'tell application "cmux" to activate',
   'return "found"',
   'end if',
   'end repeat',
@@ -265,7 +272,7 @@ function positivePid(pid: number | null): number {
 /**
  * macOS 명령들. 앞의 것이 실패하면 다음 것을 시도한다(Windows의 창 찾기 순서와 같게).
  *  - 창 이동·데스크톱: Terminal 탭 → iTerm2 탭 → Claude 앱. 데스크톱 앱 환경을 물려받은 터미널 세션도 터미널로 간다
- *  - 창 이동의 마지막은 조상이 Claude.app일 때만, 데스크톱(실행 위치가 앱으로 확인됨)은 open -a Claude
+ *  - 창 이동의 마지막은 조상이 Claude.app·Warp.app·cmux.app일 때만, 데스크톱(실행 위치가 앱으로 확인됨)은 open -a Claude
  */
 export function macCommands(request: OpenRequest, hasIterm: boolean): Command[] {
   if (request.action === 'resume') {

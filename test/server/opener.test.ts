@@ -128,10 +128,16 @@ describe('macCommands', () => {
     ]);
   });
 
-  it('앱 대체 스크립트는 조상에 Claude.app이 있을 때만 앱을 앞으로 가져온다', () => {
+  it('앱 대체 스크립트는 조상에 Claude.app·Warp.app·cmux.app이 있을 때만 그 앱을 앞으로 가져온다', () => {
     // then
     expect(MAC_APP_FOCUS).toContain('/bin/ps -o ppid= -p');
     expect(MAC_APP_FOCUS).toContain('contains "/Claude.app/"');
+    expect(MAC_APP_FOCUS).toContain('contains "/Warp.app/"');
+    expect(MAC_APP_FOCUS).toContain('tell application "Warp" to activate');
+    expect(MAC_APP_FOCUS).toContain('contains "/cmux.app/"');
+    expect(MAC_APP_FOCUS).toContain('tell application "cmux" to activate');
+    // 앱 이름은 고정 문자열뿐이고 외부 값은 정수 pid 하나다
+    expect(MAC_APP_FOCUS.match(/item \d of argv/g)).toEqual(['item 1 of argv']);
     expect(MAC_APP_FOCUS).toContain('repeat 6 times');
     expect(MAC_APP_FOCUS).toContain('(item 1 of argv) as integer');
   });
