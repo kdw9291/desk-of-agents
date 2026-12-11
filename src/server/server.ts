@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import {
   derive,
   emptyState,
+  ENDED_HOLD_MS,
+  ENDED_HOLD_NO_OPEN_MS,
   openPlan,
   reduce,
   selectView,
@@ -138,7 +140,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   }
 
   function currentView(): OfficeView {
-    return selectView(state, now());
+    // 열기가 꺼져 있으면(데모) 종료 책상을 오래 둘 이유가 없다
+    return selectView(state, now(), opener ? ENDED_HOLD_MS : ENDED_HOLD_NO_OPEN_MS);
   }
 
   function scheduleBroadcast(): void {

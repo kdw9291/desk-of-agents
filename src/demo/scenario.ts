@@ -147,7 +147,7 @@ export function demoScenario(round: number): DemoStep[] {
   at(21_500, RELEASE, { hook_event_name: 'Stop', prompt_id: `${sid(RELEASE)}-p1600` });
   end(24_000, REVIEW);
 
-  // 퇴근: 다음 바퀴 전에 모두 나간다(ENDED_HOLD 10초 동안 "퇴근" 표시 뒤 사라짐)
+  // 퇴근: 다음 바퀴 전에 모두 나간다(데모는 열기가 꺼져 있어 ENDED_HOLD_NO_OPEN 10초 동안 "퇴근" 표시 뒤 사라짐)
   for (const [i, a] of [API, INFRA, DOCS, LINT, RELEASE, RESEARCH].entries()) {
     end(28_500 + i * 150, a);
   }

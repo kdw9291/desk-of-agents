@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { emptyState, reduce, selectView, type OfficeState } from '../../src/core/index.js';
+import {
+  emptyState,
+  ENDED_HOLD_NO_OPEN_MS,
+  reduce,
+  selectView,
+  type OfficeState,
+} from '../../src/core/index.js';
 import { demoScenario, demoSessionId, ROUND_MS } from '../../src/demo/scenario.js';
 import { sanitize } from '../../src/shared/sanitize.js';
 import type { OfficeView, SessionStatus } from '../../src/shared/view.js';
@@ -23,7 +29,8 @@ function viewAt(until: number): OfficeView {
   }
   for (let t = clock + 1000; t <= BASE + until; t += 1000)
     state = reduce(state, { type: 'tick' }, t);
-  return selectView(state, BASE + until);
+  // 데모 서버는 열기가 꺼져 있어 종료 책상을 짧게 둔다
+  return selectView(state, BASE + until, ENDED_HOLD_NO_OPEN_MS);
 }
 
 function statuses(view: OfficeView): Record<string, SessionStatus> {
