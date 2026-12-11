@@ -219,6 +219,31 @@ export const MAC_ITERM_FOCUS = [
   'end run',
 ].join('\n');
 
+/**
+ * Claude 데스크톱 앱: pid의 조상(최대 6단계)에 Claude.app 프로세스가 있을 때만 앱을 앞으로.
+ * Windows의 "콘솔이 없으면 조상의 앱 창"과 같은 대체 경로. hook 없이 보정기로만 잡힌 데스크톱 세션용
+ */
+export const MAC_APP_FOCUS = [
+  'on run argv',
+  'set pidNum to (item 1 of argv) as integer',
+  'set procName to do shell script "/bin/ps -o comm= -p " & pidNum',
+  'if procName does not contain "claude" and procName does not contain "node" then error "not claude" number 5',
+  'set current to pidNum',
+  'repeat 6 times',
+  'set parentText to do shell script "/bin/ps -o ppid= -p " & current & " | /usr/bin/tr -d \' \'"',
+  'if parentText is "" then exit repeat',
+  'set current to parentText as integer',
+  'if current is less than 2 then exit repeat',
+  'set parentName to do shell script "/bin/ps -o comm= -p " & current',
+  'if parentName contains "/Claude.app/" then',
+  'tell application "Claude" to activate',
+  'return "found"',
+  'end if',
+  'end repeat',
+  'error "not found" number 3',
+  'end run',
+].join('\n');
+
 /** 새 Terminal 창에서 이어 열기. 폴더와 id는 argv로 받아 quoted form of로 셸 인용한다 */
 export const MAC_TERMINAL_RESUME = [
   'on run argv',
@@ -237,7 +262,11 @@ function positivePid(pid: number | null): number {
   return pid;
 }
 
-/** macOS 명령들. 앞의 것이 실패하면 다음 것을 시도한다(창 이동: Terminal → iTerm2) */
+/**
+ * macOS 명령들. 앞의 것이 실패하면 다음 것을 시도한다(Windows의 창 찾기 순서와 같게).
+ *  - 창 이동·데스크톱: Terminal 탭 → iTerm2 탭 → Claude 앱. 데스크톱 앱 환경을 물려받은 터미널 세션도 터미널로 간다
+ *  - 창 이동의 마지막은 조상이 Claude.app일 때만, 데스크톱(실행 위치가 앱으로 확인됨)은 open -a Claude
+ */
 export function macCommands(request: OpenRequest, hasIterm: boolean): Command[] {
   if (request.action === 'resume') {
     if (!isSessionUuid(request.sessionId)) throw new Error('세션 id가 UUID가 아닙니다.');
@@ -248,9 +277,6 @@ export function macCommands(request: OpenRequest, hasIterm: boolean): Command[] 
         timeoutMs: MAC_TIMEOUT_MS,
       },
     ];
-  }
-  if (request.action === 'desktop') {
-    return [{ file: MAC_OPEN, args: ['-a', 'Claude'], timeoutMs: LAUNCH_TIMEOUT_MS }];
   }
   const pid = String(positivePid(request.pid));
   const commands: Command[] = [
@@ -263,6 +289,11 @@ export function macCommands(request: OpenRequest, hasIterm: boolean): Command[] 
       timeoutMs: MAC_TIMEOUT_MS,
     });
   }
+  commands.push(
+    request.action === 'desktop'
+      ? { file: MAC_OPEN, args: ['-a', 'Claude'], timeoutMs: LAUNCH_TIMEOUT_MS }
+      : { file: OSASCRIPT, args: ['-e', MAC_APP_FOCUS, pid], timeoutMs: MAC_TIMEOUT_MS },
+  );
   return commands;
 }
 
