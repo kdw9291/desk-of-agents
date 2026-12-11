@@ -6,4 +6,5 @@ export { displayName, type SessionFacts } from './facts.js';
 export type { MessageRecord } from './messages.js';
 export type { AgentObservation } from './reconcile.js';
 export { emptyState, reduce, type Input, type OfficeState } from './reduce.js';
+export { openPlan } from './open.js';
 export { selectView } from './select.js';

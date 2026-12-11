@@ -20,6 +20,7 @@ export function session(id: string, overrides: Partial<SessionView> = {}): Sessi
     subagents: [],
     unanswered: 0,
     lastEventAt: null,
+    open: { action: 'focus', reason: null },
     ...overrides,
   };
 }

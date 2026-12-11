@@ -4,6 +4,7 @@ import { ENDED_HOLD_MS } from './constants.js';
 import { derive } from './derive.js';
 import { displayName, type SessionFacts } from './facts.js';
 import { unansweredCount, type MessageRecord } from './messages.js';
+import { openPlan } from './open.js';
 import type { OfficeState } from './reduce.js';
 
 export function selectView(state: OfficeState, now: number): OfficeView {
@@ -50,6 +51,7 @@ function sessionView(
     subagents,
     unanswered: unansweredCount(messages, f.id),
     lastEventAt: f.lastEventAt,
+    open: openPlan(f, status === 'ended'),
   };
 }
 

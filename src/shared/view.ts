@@ -26,6 +26,16 @@ export interface SubagentView {
   needsInput: boolean;
 }
 
+/** 책상을 눌렀을 때 할 일: 기존 창으로 이동, 데스크톱 앱에서 열기, 새 창에서 이어 열기, 열 수 없음 */
+export type OpenAction = 'focus' | 'desktop' | 'resume' | 'none';
+/** 열 수 없는 이유 */
+export type OpenBlock = 'no_conversation' | 'no_folder' | 'no_window' | 'no_process';
+
+export interface OpenPlan {
+  action: OpenAction;
+  reason: OpenBlock | null;
+}
+
 export interface SessionView {
   id: string;
   name: string;
@@ -44,6 +54,8 @@ export interface SessionView {
   /** 이 세션 앞으로 온, 아직 답하지 않은 메시지 수 */
   unanswered: number;
   lastEventAt: number | null;
+  /** 책상을 눌렀을 때 할 일 */
+  open: OpenPlan;
 }
 
 export type SendResultKind = 'sent' | 'failed' | 'unknown';
