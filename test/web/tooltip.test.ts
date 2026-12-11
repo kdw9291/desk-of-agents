@@ -118,7 +118,7 @@ describe('tooltipContent', () => {
 describe('tooltipContent: 열기 안내', () => {
   it.each<[SessionView['open'], string]>([
     [{ action: 'focus', reason: null }, '클릭: 이 세션 창으로 이동'],
-    [{ action: 'desktop', reason: null }, '클릭: 데스크톱 앱에서 열기'],
+    [{ action: 'desktop', reason: null }, '클릭: 데스크톱 앱으로 이동'],
     [{ action: 'resume', reason: null }, '클릭: 새 창에서 이어 열기'],
     [{ action: 'none', reason: 'no_conversation' }, '대화가 없어 이어 열 수 없음'],
     [{ action: 'none', reason: 'no_window' }, '창이 없는 세션(-p)'],

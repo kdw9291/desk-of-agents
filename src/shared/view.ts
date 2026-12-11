@@ -26,7 +26,7 @@ export interface SubagentView {
   needsInput: boolean;
 }
 
-/** 책상을 눌렀을 때 할 일: 기존 창으로 이동, 데스크톱 앱에서 열기, 새 창에서 이어 열기, 열 수 없음 */
+/** 책상을 눌렀을 때 할 일: 기존 터미널 창으로 이동, 데스크톱 앱 창으로 이동, 새 창에서 이어 열기, 열 수 없음 */
 export type OpenAction = 'focus' | 'desktop' | 'resume' | 'none';
 /** 열 수 없는 이유 */
 export type OpenBlock = 'no_conversation' | 'no_folder' | 'no_window' | 'no_process';

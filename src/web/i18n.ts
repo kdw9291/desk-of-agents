@@ -104,7 +104,7 @@ const ko = {
   open: {
     hint: {
       focus: '클릭: 이 세션 창으로 이동',
-      desktop: '클릭: 데스크톱 앱에서 열기',
+      desktop: '클릭: 데스크톱 앱으로 이동',
       resume: '클릭: 새 창에서 이어 열기',
     },
     blocked: {
@@ -271,7 +271,7 @@ const en: Messages = {
   open: {
     hint: {
       focus: 'Click: go to this session window',
-      desktop: 'Click: open in the desktop app',
+      desktop: 'Click: go to the desktop app',
       resume: 'Click: resume in a new window',
     },
     blocked: {

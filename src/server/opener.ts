@@ -106,6 +106,43 @@ exit 0
 `;
 }
 
+/**
+ * 데스크톱 앱 세션: 세션 프로세스(claude.exe)에는 창이 없고, 부모를 따라 올라가면 앱 창(Claude.exe)이 있다.
+ * 이름이 claude인 조상 중 처음 창을 가진 것을 앞으로 가져온다(최대 4단계).
+ * 실행 중인 세션에 `claude --desktop --resume`을 쓰면 아무 일도 일어나지 않아(실측) 앱 창만 앞으로 가져온다.
+ * 종료 코드: 0 성공, 3 창 없음, 4 앞으로 못 가져옴
+ */
+export function appFocusScript(pid: number): string {
+  if (!Number.isInteger(pid) || pid <= 0) throw new Error('pid는 양의 정수여야 합니다.');
+  return `$ErrorActionPreference = 'Stop'
+Add-Type -Namespace DeskOfAgents -Name App -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+'@
+$current = ${pid}
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 4 -and $current -gt 0; $i++) {
+  $p = Get-Process -Id $current -ErrorAction SilentlyContinue
+  if (-not $p -or $p.ProcessName -ne 'claude') { break }
+  if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $h = $p.MainWindowHandle; break }
+  $current = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$current").ParentProcessId
+}
+if ($h -eq [IntPtr]::Zero) { exit 3 }
+if ([DeskOfAgents.App]::IsIconic($h)) { [void][DeskOfAgents.App]::ShowWindow($h, 9) }
+[void][DeskOfAgents.App]::SetForegroundWindow($h)
+if ([DeskOfAgents.App]::GetForegroundWindow() -ne $h) {
+  [DeskOfAgents.App]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+  [DeskOfAgents.App]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [void][DeskOfAgents.App]::SetForegroundWindow($h)
+}
+if ([DeskOfAgents.App]::GetForegroundWindow() -ne $h) { exit 4 }
+exit 0
+`;
+}
+
 /** PowerShell -EncodedCommand 값(UTF-16LE base64). 스크립트를 따옴표 처리 없이 넘긴다 */
 export function encodePowerShell(script: string): string {
   return Buffer.from(script, 'utf16le').toString('base64');
@@ -114,7 +151,8 @@ export function encodePowerShell(script: string): string {
 export function windowsCommand(request: OpenRequest, root: string): Command {
   const system32 = win32.join(root, 'System32');
   const cmd = win32.join(system32, 'cmd.exe');
-  if (request.action === 'focus') {
+  if (request.action === 'focus' || request.action === 'desktop') {
+    const script = request.action === 'focus' ? focusScript : appFocusScript;
     return {
       file: win32.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       args: [
@@ -123,19 +161,12 @@ export function windowsCommand(request: OpenRequest, root: string): Command {
         '-ExecutionPolicy',
         'Bypass',
         '-EncodedCommand',
-        encodePowerShell(focusScript(request.pid ?? 0)),
+        encodePowerShell(script(request.pid ?? 0)),
       ],
       timeoutMs: FOCUS_TIMEOUT_MS,
     };
   }
   if (!isSessionUuid(request.sessionId)) throw new Error('세션 id가 UUID가 아닙니다.');
-  if (request.action === 'desktop') {
-    return {
-      file: cmd,
-      args: ['/d', '/c', 'claude', '--desktop', '--resume', request.sessionId],
-      timeoutMs: LAUNCH_TIMEOUT_MS,
-    };
-  }
   // 새 콘솔 창은 start로 띄운다(기본 터미널이 Windows Terminal이면 WT 창). 폴더는 cwd 옵션으로만.
   return {
     file: cmd,
@@ -187,10 +218,10 @@ export class Opener {
 
   async open(request: OpenRequest): Promise<OpenResult> {
     if (this.options.platform !== 'win32') return { ok: false, reason: 'unsupported_os' };
-    if (request.action !== 'focus' && !isSessionUuid(request.sessionId)) {
+    if (request.action === 'resume' && !isSessionUuid(request.sessionId)) {
       return { ok: false, reason: 'invalid_session' };
     }
-    if (request.action === 'focus' && request.pid === null) {
+    if (request.action !== 'resume' && request.pid === null) {
       return { ok: false, reason: 'window_not_found' };
     }
     if (request.action === 'resume') {
@@ -202,7 +233,7 @@ export class Opener {
     if (result === 'timeout') return { ok: false, reason: 'timeout' };
     if (result === 'error') return { ok: false, reason: 'launch_failed' };
     if (result === 0) return { ok: true };
-    if (request.action === 'focus')
+    if (request.action !== 'resume')
       return { ok: false, reason: FOCUS_EXIT[result] ?? 'launch_failed' };
     return { ok: false, reason: 'launch_failed' };
   }

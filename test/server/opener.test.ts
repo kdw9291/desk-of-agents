@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  appFocusScript,
   focusScript,
   macResumeCommand,
   Opener,
@@ -35,9 +36,6 @@ describe('windowsCommand', () => {
       'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
     );
     expect(windowsCommand(request(), 'C:\\Windows').file).toBe('C:\\Windows\\System32\\cmd.exe');
-    expect(windowsCommand(request({ action: 'desktop' }), 'C:\\Windows').file).toBe(
-      'C:\\Windows\\System32\\cmd.exe',
-    );
   });
 
   it('이어 열기: 위험 문자가 든 폴더는 명령 문자열이 아니라 cwd 옵션으로만 넘긴다', () => {
@@ -50,16 +48,14 @@ describe('windowsCommand', () => {
     expect(command.args.join(' ')).not.toContain('work');
   });
 
-  it('데스크톱 앱 열기는 인자 배열로 넘긴다', () => {
+  it('데스크톱 앱 세션은 세션 pid에서 앱 창을 찾는 고정 스크립트로 연다', () => {
+    // when
+    const command = windowsCommand(request({ action: 'desktop', pid: 28068 }), 'C:\\Windows');
+    const encoded = command.args[command.args.indexOf('-EncodedCommand') + 1] ?? '';
     // then
-    expect(windowsCommand(request({ action: 'desktop' }), 'C:\\Windows').args).toEqual([
-      '/d',
-      '/c',
-      'claude',
-      '--desktop',
-      '--resume',
-      ID,
-    ]);
+    expect(command.file).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+    expect(Buffer.from(encoded, 'base64').toString('utf16le')).toBe(appFocusScript(28068));
+    expect(appFocusScript(28068)).toContain('$current = 28068');
   });
 
   it('UUID가 아닌 세션 id로는 명령을 만들지 않는다', () => {
@@ -83,6 +79,7 @@ describe('windowsCommand', () => {
     // then
     expect(() => focusScript(1.5)).toThrow();
     expect(() => focusScript(-3)).toThrow();
+    expect(() => appFocusScript(0)).toThrow();
   });
 });
 
