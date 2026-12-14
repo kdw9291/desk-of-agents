@@ -110,4 +110,9 @@ export interface OfficeView {
   sessions: SessionView[];
   messages: MessageView[];
   history: HistoryView[];
+  /**
+   * 지금 이어 열 수 있는 종료 세션 id. 책상이 사라진 뒤에도 서버가 기억하는 동안(ENDED_PRUNE_MS)
+   * 이력의 종료 줄에서 이어 열 수 있다
+   */
+  resumable: string[];
 }

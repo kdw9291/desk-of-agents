@@ -51,4 +51,5 @@ export const view = (sessions: SessionView[], messages: MessageView[] = []): Off
   sessions,
   messages,
   history: [],
+  resumable: [],
 });

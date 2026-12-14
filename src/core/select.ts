@@ -22,6 +22,9 @@ export function selectView(
     sessions,
     messages: state.messages.map(messageView),
     history: [...state.history],
+    resumable: [...state.sessions.values()]
+      .filter((f) => derive(f, now) === 'ended' && openPlan(f, true).action === 'resume')
+      .map((f) => f.id),
   };
 }
 

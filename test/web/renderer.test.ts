@@ -70,11 +70,18 @@ function views(): [OfficeView, OfficeView] {
     }),
     session('b'),
   ];
-  const first: OfficeView = { generatedAt: NOW, sessions, messages: [], history: [] };
+  const first: OfficeView = {
+    generatedAt: NOW,
+    sessions,
+    messages: [],
+    history: [],
+    resumable: [],
+  };
   const second: OfficeView = {
     generatedAt: NOW,
     sessions,
     history: [],
+    resumable: [],
     messages: [
       {
         id: 'm1',
