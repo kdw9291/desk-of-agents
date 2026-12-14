@@ -114,7 +114,7 @@ const ko = {
     photoFit: '맞추기',
     photoFits: { cover: '채우기', contain: '전체 보기' },
     photoBlur: '흐림',
-    photoVeil: '덮개',
+    photoVeil: '투명도',
     photoPixelate: '픽셀 느낌',
     photoHint:
       '오피스 스킨에서만 보입니다. 사진은 이 브라우저에만 저장되고 서버로 보내지 않습니다.',
@@ -310,7 +310,7 @@ const en: Messages = {
     photoFit: 'Fit',
     photoFits: { cover: 'Fill', contain: 'Show all' },
     photoBlur: 'Blur',
-    photoVeil: 'Veil',
+    photoVeil: 'Transparency',
     photoPixelate: 'Pixelate',
     photoHint: 'Office skin only. The photo stays in this browser and is never sent to the server.',
     photoErrors: {
