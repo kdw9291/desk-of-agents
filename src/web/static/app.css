@@ -267,6 +267,29 @@ ul {
   font-weight: 600;
 }
 
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+
+.pager-page {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.link-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.history-newer {
+  margin-bottom: 6px;
+}
+
 .history-row[data-kind='needs_input'] .history-text,
 .history-row[data-kind='failed'] .history-text,
 .history-row[data-kind='message_failed'] .history-text {

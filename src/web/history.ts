@@ -1,14 +1,29 @@
 // 최근 이력 화면용 순수 함수: 한 줄 문장, 시각, 세션 필터.
 // 주방 스킨의 심사대(S7.5)도 같은 HistoryView 데이터를 쓴다.
-import type { HistoryView } from '../shared/view.js';
+import type { HistoryKind, HistoryView } from '../shared/view.js';
 import { endReasonText, formatDuration } from './format.js';
 
 export { endReasonText };
 import { t } from './i18n.js';
 
-export const MAX_HISTORY_SHOWN = 50;
+/** 이력 한 쪽의 줄 수 */
+export const HISTORY_PAGE_SIZE = 20;
 /** 필터 "모든 세션" 값 */
 export const ALL_SESSIONS = '';
+
+/** 이력 종류 필터 */
+export const HISTORY_KINDS = ['all', 'needs_input', 'messages', 'endings'] as const;
+export type HistoryKindFilter = (typeof HISTORY_KINDS)[number];
+
+const KIND_GROUPS: Record<Exclude<HistoryKindFilter, 'all'>, readonly HistoryKind[]> = {
+  needs_input: ['needs_input', 'resolved'],
+  messages: ['message_sent', 'message_failed'],
+  endings: ['ended', 'failed'],
+};
+
+export function isHistoryKindFilter(value: unknown): value is HistoryKindFilter {
+  return HISTORY_KINDS.includes(value as HistoryKindFilter);
+}
 
 export function historyText(entry: HistoryView): string {
   const h = t().history;
@@ -39,14 +54,65 @@ export function clockText(at: number): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** 최근 것부터, 필터를 적용해 최대 MAX_HISTORY_SHOWN개 */
-export function historyRows(history: readonly HistoryView[], sessionId: string): HistoryView[] {
+/** 최근 것부터, 세션·종류 필터를 적용한 전체 줄 */
+export function historyRows(
+  history: readonly HistoryView[],
+  sessionId: string,
+  kind: HistoryKindFilter = 'all',
+): HistoryView[] {
   const rows: HistoryView[] = [];
-  for (let i = history.length - 1; i >= 0 && rows.length < MAX_HISTORY_SHOWN; i -= 1) {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
     const entry = history[i];
-    if (entry && (sessionId === ALL_SESSIONS || entry.sessionId === sessionId)) rows.push(entry);
+    if (!entry) continue;
+    if (sessionId !== ALL_SESSIONS && entry.sessionId !== sessionId) continue;
+    if (kind !== 'all' && !KIND_GROUPS[kind].includes(entry.kind)) continue;
+    rows.push(entry);
   }
   return rows;
+}
+
+/** 보고 있는 쪽. anchorId는 2쪽 이후를 볼 때 맨 위 기준 줄(새 이력이 와도 보던 줄이 밀리지 않게) */
+export interface HistoryPaging {
+  page: number;
+  anchorId: string | null;
+}
+
+export interface HistoryPageResult {
+  rows: HistoryView[];
+  /** 1부터 */
+  page: number;
+  pages: number;
+  /** 기준 줄 뒤로 새로 온 이력 수(2쪽 이후를 볼 때만) */
+  newer: number;
+  anchorId: string | null;
+}
+
+/**
+ * 최근 것부터 정렬된 줄을 쪽으로 자른다.
+ * 1쪽은 늘 최신을 보여 준다. 2쪽 이후는 기준 줄(anchorId)부터 센다: 새 이력이 와도 보던 줄이 그대로 있다.
+ * 기준 줄이 사라졌으면(필터 변경·오래되어 밀려남) 기준 없이 센다.
+ */
+export function historyPage(
+  rows: readonly HistoryView[],
+  paging: HistoryPaging,
+  size = HISTORY_PAGE_SIZE,
+): HistoryPageResult {
+  const anchorIndex =
+    paging.page > 1 && paging.anchorId !== null
+      ? rows.findIndex((row) => row.id === paging.anchorId)
+      : -1;
+  const newer = Math.max(0, anchorIndex);
+  const counted = rows.slice(newer);
+  const pages = Math.max(1, Math.ceil(counted.length / size));
+  const page = Math.min(Math.max(1, Math.floor(paging.page)), pages);
+  const start = (page - 1) * size;
+  return {
+    rows: counted.slice(start, start + size),
+    page,
+    pages,
+    newer,
+    anchorId: page > 1 ? (counted[0]?.id ?? null) : null,
+  };
 }
 
 /** 필터에 보일 세션: 이력에 나온 세션, 이름은 가장 최근 이름, 처음 나온 순서 */

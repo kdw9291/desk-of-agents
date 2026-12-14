@@ -2,8 +2,9 @@
 // 화면 통합 테스트: 실제 index.html + 실제 src/web/index.ts를 가짜 서버 이벤트로 돌린다.
 // 지금까지 브라우저에서 손으로 확인하던 흐름(목록, 알림, 설정, 숨기기, 언어)을 자동으로 지킨다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { message, session, view } from '../web/view-fixtures.js';
-import { openPage } from './harness.js';
+import type { HistoryKind, OfficeView } from '../../src/shared/view.js';
+import { message, NOW, session, view } from '../web/view-fixtures.js';
+import { openPage, type Page } from './harness.js';
 
 beforeEach(() => {
   // 대기 시간 다시 그리기(15초)·강조 해제 타이머가 다음 테스트로 새지 않게
@@ -194,5 +195,97 @@ describe('언어', () => {
     expect(document.querySelector('[data-i18n="sessions"]')?.textContent).toBe('Sessions');
     expect(page.byId('sessions').querySelector('.chip')?.textContent).toBe('Working');
     expect(window.localStorage.getItem('desk-of-agents.locale')).toBe('en');
+  });
+});
+
+describe('최근 이력', () => {
+  /** 오래된 것부터 n줄. kinds를 돌아가며 쓴다 */
+  function historyView(n: number, kinds: HistoryKind[] = ['done']): OfficeView {
+    return {
+      ...view([session('a', { name: 'api' })]),
+      history: Array.from({ length: n }, (_, i) => ({
+        id: `h${i}`,
+        at: NOW - (n - i) * 1000,
+        sessionId: 'a',
+        name: 'api',
+        kind: kinds[i % kinds.length] ?? 'done',
+        detail: `#${i}`,
+        waitedMs: null,
+        to: null,
+      })),
+    };
+  }
+
+  function shownIds(page: Page): string[] {
+    return [...page.byId('history').querySelectorAll('.history-row')].map(
+      (row) => row.querySelector('.history-text')?.textContent ?? '',
+    );
+  }
+
+  it('한 쪽에 20줄씩 보여 주고 다음·이전으로 넘긴다', async () => {
+    // given
+    const page = await openPage({ stored: KO });
+    page.send(historyView(45));
+    // then
+    expect(page.byId('history').children).toHaveLength(20);
+    expect(page.byId('history-pager').hidden).toBe(false);
+    expect(page.byId('history-page').textContent).toBe('1 / 3쪽');
+    expect(page.byId<HTMLButtonElement>('history-prev').disabled).toBe(true);
+    // when
+    page.byId('history-next').click();
+    page.byId('history-next').click();
+    // then
+    expect(page.byId('history-page').textContent).toBe('3 / 3쪽');
+    expect(page.byId('history').children).toHaveLength(5);
+    expect(page.byId<HTMLButtonElement>('history-next').disabled).toBe(true);
+    // when
+    page.byId('history-prev').click();
+    // then
+    expect(page.byId('history-page').textContent).toBe('2 / 3쪽');
+  });
+
+  it('20줄 이하면 쪽 넘기기를 숨긴다', async () => {
+    // given
+    const page = await openPage({ stored: KO });
+    // when
+    page.send(historyView(20));
+    // then
+    expect(page.byId('history-pager').hidden).toBe(true);
+  });
+
+  it('2쪽을 보는 중에 새 이력이 와도 보던 줄이 그대로이고, 누르면 최신으로 돌아간다', async () => {
+    // given
+    const page = await openPage({ stored: KO });
+    page.send(historyView(45));
+    page.byId('history-next').click();
+    const before = shownIds(page);
+    // when
+    page.send(historyView(48));
+    // then
+    expect(shownIds(page)).toEqual(before);
+    expect(page.byId('history-newer').hidden).toBe(false);
+    expect(page.byId('history-newer').textContent).toBe('새 이력 3건 — 최신으로');
+    // when
+    page.byId('history-newer').click();
+    // then
+    expect(page.byId('history-page').textContent).toBe('1 / 3쪽');
+    expect(page.byId('history-newer').hidden).toBe(true);
+  });
+
+  it('종류 필터를 고르면 그 종류만 1쪽부터 보여 준다', async () => {
+    // given
+    const page = await openPage({ stored: KO });
+    page.send(historyView(45, ['done', 'ended', 'message_sent']));
+    page.byId('history-next').click();
+    // when
+    page.choose('history-kind', 'endings');
+    // then
+    const kinds = [...page.byId('history').querySelectorAll<HTMLElement>('.history-row')].map(
+      (row) => row.dataset['kind'],
+    );
+    expect(new Set(kinds)).toEqual(new Set(['ended']));
+    expect(page.byId('history-pager').hidden).toBe(true);
+    const labels = [...page.byId<HTMLSelectElement>('history-kind').options].map((o) => o.text);
+    expect(labels).toEqual(['전체', '입력 필요', '메시지', '종료·실패']);
   });
 });

@@ -73,13 +73,29 @@
       <section aria-labelledby="history-title">
         <div class="section-head">
           <h2 id="history-title" data-i18n="historyTitle">최근 이력</h2>
-          <label class="setting">
-            <span data-i18n="historyFilter">세션</span>
-            <select id="history-filter"></select>
-          </label>
+          <div class="section-tools">
+            <label class="setting">
+              <span data-i18n="historyFilter">세션</span>
+              <select id="history-filter"></select>
+            </label>
+            <label class="setting">
+              <span data-i18n="historyKind">종류</span>
+              <select id="history-kind"></select>
+            </label>
+          </div>
         </div>
+        <button id="history-newer" class="link-button history-newer" type="button" hidden></button>
         <ol id="history" class="history"></ol>
         <p id="history-empty" class="empty" data-i18n="historyEmpty">아직 이력이 없습니다.</p>
+        <nav id="history-pager" class="pager" hidden>
+          <button id="history-prev" class="link-button" type="button" data-i18n="historyPrev">
+            이전
+          </button>
+          <span id="history-page" class="pager-page" aria-live="polite"></span>
+          <button id="history-next" class="link-button" type="button" data-i18n="historyNext">
+            다음
+          </button>
+        </nav>
       </section>
     </main>
   </body>
