@@ -9,6 +9,7 @@ import { MAX_BODY_BYTES, MAX_SSE_CLIENTS, SECURITY_HEADERS } from '../../src/ser
 import type { OpenRequest, OpenResult } from '../../src/server/opener.js';
 import { PAGE_TOKEN_HEADER, TOKEN_HEADER } from '../../src/shared/config.js';
 import type { SanitizedEvent } from '../../src/shared/event.js';
+import type { OfficeView } from '../../src/shared/view.js';
 
 const TOKEN = 'test-token-0123456789abcdef0123456789';
 
@@ -381,6 +382,31 @@ describe('POST /api/open', () => {
     // then
     expect(res.status).toBe(status);
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it('책상이 사라진 종료 세션도 서버가 기억하는 동안 이어 열고, 화면에 resumable로 알린다', async () => {
+    // given: 대화가 있던 세션이 끝나고 책상 유지 시간(1분)이 지났다
+    const ended = 'e0000000-0000-4000-8000-000000000001';
+    await postEvent(openServer, event({ sessionId: ended, at: clock, cwd: tmpdir() }));
+    await postEvent(
+      openServer,
+      event({ sessionId: ended, at: clock + 1, event: 'SessionEnd', reason: 'other' }),
+    );
+    openServer.flushNow();
+    clock += 2 * 60_000;
+    // when
+    const view = JSON.parse((await http(openServer, 'GET', '/api/state')).body) as OfficeView;
+    const res = await openRequest({ sessionId: ended });
+    // then
+    expect(view.sessions.map((s) => s.id)).not.toContain(ended);
+    expect(view.resumable).toEqual([ended]);
+    expect(res.status).toBe(200);
+    expect(open).toHaveBeenCalledWith({
+      action: 'resume',
+      sessionId: ended,
+      pid: null,
+      cwd: tmpdir(),
+    });
   });
 
   it('서버가 모르는 세션은 404', async () => {

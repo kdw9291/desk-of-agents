@@ -9,6 +9,7 @@ import {
   historySessions,
   historyText,
   HISTORY_PAGE_SIZE,
+  resumeRowIds,
 } from '../../src/web/history.js';
 import { setLocale } from '../../src/web/i18n.js';
 import { NOW } from './view-fixtures.js';
@@ -200,5 +201,21 @@ describe('이력 쪽 나누기', () => {
     // then
     expect(result.rows[0]?.id).toBe('24');
     expect(result.newer).toBe(0);
+  });
+});
+
+describe('이력에서 이어 열기', () => {
+  it('이어 열 수 있는 세션마다 가장 최근 종료 줄 하나에만 버튼을 단다', () => {
+    // given: a는 두 번 끝났고, b는 이어 열 수 없다
+    const history = [
+      entry(1, 'ended', { sessionId: 'a' }),
+      entry(2, 'started', { sessionId: 'a' }),
+      entry(3, 'ended', { sessionId: 'a' }),
+      entry(4, 'ended', { sessionId: 'b' }),
+      entry(5, 'done', { sessionId: 'c' }),
+    ];
+    // then
+    expect(resumeRowIds(history, ['a', 'c'])).toEqual(new Set(['3']));
+    expect(resumeRowIds(history, [])).toEqual(new Set());
   });
 });

@@ -50,6 +50,22 @@ describe('selectView', () => {
     ]);
   });
 
+  it('이어 열 수 있는 종료 세션은 책상이 사라진 뒤에도 resumable로 알려 준다', () => {
+    // given: 대화가 있고 폴더를 아는 세션(a), 대화 없이 끝난 세션(b), 실행 중인 세션(c)
+    const state = run([
+      ev('UserPromptSubmit', { sessionId: 'a', cwd: '/w/a' }),
+      ev('SessionEnd', { sessionId: 'a', at: T0 + 1, reason: 'exit' }),
+      ev('SessionStart', { sessionId: 'b', at: T0 + 2, source: 'startup', promptId: undefined }),
+      ev('SessionEnd', { sessionId: 'b', at: T0 + 3, reason: 'exit' }),
+      ev('UserPromptSubmit', { sessionId: 'c', at: T0 + 4, cwd: '/w/c' }),
+    ]);
+    // when: 책상이 사라질 만큼 지난 뒤
+    const view = selectView(state, T0 + ENDED_HOLD_MS + 10);
+    // then
+    expect(view.sessions.map((s) => s.id)).toEqual(['c']);
+    expect(view.resumable).toEqual(['a']);
+  });
+
   it('종료 책상은 1분 동안 남아 있어 그 사이 눌러 이어 열 수 있다', () => {
     // given
     const state = run([ev('SessionEnd', { reason: 'exit' })]);
@@ -111,6 +127,7 @@ describe('selectView', () => {
       sessions: [],
       messages: [],
       history: [],
+      resumable: [],
     });
   });
 });

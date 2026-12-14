@@ -115,6 +115,23 @@ export function historyPage(
   };
 }
 
+/**
+ * 이어 열기 버튼을 달 이력 줄 id: 이어 열 수 있는 세션마다 가장 최근 종료 줄 하나.
+ * 같은 세션이 여러 번 끝났어도 버튼은 하나만 보인다
+ */
+export function resumeRowIds(
+  history: readonly HistoryView[],
+  resumable: readonly string[],
+): Set<string> {
+  const allowed = new Set(resumable);
+  const latest = new Map<string, string>();
+  for (const entry of history) {
+    if (entry.kind === 'ended' && allowed.has(entry.sessionId))
+      latest.set(entry.sessionId, entry.id);
+  }
+  return new Set(latest.values());
+}
+
 /** 필터에 보일 세션: 이력에 나온 세션, 이름은 가장 최근 이름, 처음 나온 순서 */
 export function historySessions(history: readonly HistoryView[]): { id: string; name: string }[] {
   const names = new Map<string, string>();

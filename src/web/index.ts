@@ -44,7 +44,7 @@ function setConnection(next: ConnectionState): void {
 }
 
 setupSettingsMenu();
-setupHistory(state);
+setupHistory(state, opener);
 const arrangement = setupArrangement(office, state, render);
 const theme = setupThemeAndSkin(office);
 const alerts = setupAlerts(desks.focusRow);
