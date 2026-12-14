@@ -105,6 +105,8 @@ const ko = {
     sorts: { arrival: '도착순', name: '이름순', attention: '주의 먼저' },
     hide: '숨기기',
     hideLabel: (name: string) => `${name} 숨기기`,
+    open: { focus: '열기', desktop: '열기', resume: '이어 열기' },
+    openLabel: (name: string) => `${name} 창 열기`,
     showHidden: (n: number) => `숨긴 세션 ${n}개 보이기`,
   },
   tooltip: {
@@ -284,6 +286,8 @@ const en: Messages = {
     sorts: { arrival: 'Arrival', name: 'Name', attention: 'Needs attention' },
     hide: 'Hide',
     hideLabel: (name) => `Hide ${name}`,
+    open: { focus: 'Open', desktop: 'Open', resume: 'Resume' },
+    openLabel: (name) => `Open ${name}`,
     showHidden: (n) => `Show ${n} hidden`,
   },
   tooltip: {
