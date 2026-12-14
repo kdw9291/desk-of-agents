@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- Background photo for the office skin: choose a picture in settings and it shows through the office walls and floor. Adjust fit (fill or show all), blur, veil (lighter in the day theme, darker at night) and a pixelated look, or remove it. The kitchen skin keeps its grayscale look and does not use the photo.
+- Recent history pages: 20 rows a page with previous/next, covering all 200 entries the server keeps (previously only the latest 50 were shown). While you look at page 2 or later, new entries do not push rows away; a button shows how many arrived and goes back to the latest.
+- History kind filter: all, needs input, messages, ended & failed. It works together with the session filter.
+- Resume from history: an ended session's latest "ended" row has a Resume button for as long as the server remembers the session (60 minutes), even after its desk is gone.
+- Open and Resume buttons on each row of the session list, so keyboard and screen-reader users can open sessions too.
+
+### Privacy
+
+- The photo is shrunk in the browser to at most 1440 px on the long side and re-encoded as WebP (JPEG where WebP is unavailable). Only that copy is kept, in this browser's localStorage; the original file, its name and path, and photo metadata such as location are not kept, and nothing is sent to the server. The Content Security Policy is unchanged.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
@@ -39,5 +53,6 @@ First public release.
 - `demo` command with fake sessions and messages.
 - CI on Ubuntu, Windows and macOS with Node 22 and 24; a package-content check that allows only `dist/`, the READMEs and `LICENSE`.
 
+[0.3.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.1.0

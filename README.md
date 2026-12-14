@@ -41,7 +41,10 @@ npx desk-of-agents uninstall   # remove the hooks and the collector
 - **Messages** fly between desks. Unanswered ones pile up as notes on the receiver's desk with a count; hover a desk to see who is waiting on whom. A message to a session that is not on screen goes through the door.
 - **Needs-input alerts**: turn on "Needs-input alerts" in settings to get a browser notification and a short sound when a session starts waiting for you. If you are looking at the dashboard tab, you only hear the sound. The dashboard tab must stay open.
 - **Click a desk to open the session** (Windows, macOS): a running terminal session's window comes to the front, a session in the Claude desktop app brings the app forward, and an ended session resumes with `claude --resume` in a new window. Hover a desk to see what a click will do. An ended session's desk stays for a minute so you can click it. On Windows, Windows Terminal brings the window forward but cannot pick the tab. On macOS, Terminal and iTerm2 are supported down to the tab, Warp and cmux bring their app forward without picking the tab, ended sessions resume in a new Terminal window, and other terminals are not supported. The first click asks for automation permission, and macOS asks on behalf of the terminal app the dashboard was started from, so starting it from a different terminal asks again.
-- **Settings (⚙)**: skin, day/night theme, Korean/English, alerts, sort, hide sessions. A recent-history list sits below the office.
+- **Open from the list**: each session row has an Open (or Resume) button that does the same as clicking its desk, so you can also use the keyboard or a screen reader.
+- **Recent history** below the office: 20 rows a page, filtered by session and by kind (needs input, messages, ended & failed). An ended session can be resumed from its history row for an hour, even after its desk is gone.
+- **Background photo** (office skin): pick a picture in settings to put it behind the office. Fit, blur, veil and a pixelated look are adjustable. The photo is shrunk to 1440 px and kept only in this browser; it is never sent to the server.
+- **Settings (⚙)**: skin, day/night theme, Korean/English, alerts, background photo. Sort and hide are on the session list.
 
 ### Skins
 
@@ -80,6 +83,7 @@ flowchart LR
 - The collector forwards only a whitelist of fields. Text such as prompts and message summaries is cut to 120 characters, and messages are matched by hashes.
 - Requests need a random token and pass Host/Origin checks. The page renders text only, under a Content Security Policy.
 - Opening a session window runs only fixed system programs by absolute path (`cmd.exe` and `powershell.exe` on Windows, `osascript` and `open` on macOS). The only values taken from events are a session id checked as a UUID and a process number checked as an integer. The folder is passed as the working directory (on macOS as a script argument quoted with `quoted form of`), never as command text. The page sends only the session id, with a token that changes on every server start, and can trigger at most one launch per second.
+- A background photo is shrunk and re-encoded in the browser and stored only in its localStorage. The original file, its name and photo metadata are not kept, and the photo is never uploaded.
 - The npm package contains only `dist/`, the READMEs and `LICENSE` (checked in CI).
 - Out of scope: malicious programs running as your own OS user.
 
