@@ -197,6 +197,11 @@ ul {
   font-size: 0.85rem;
 }
 
+.session-actions {
+  display: flex;
+  gap: 4px;
+}
+
 .wait-long {
   color: var(--warn);
   font-weight: 600;
