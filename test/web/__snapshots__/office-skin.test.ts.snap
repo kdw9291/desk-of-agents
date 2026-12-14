@@ -1,5 +1,9 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`배경 사진 위 오피스 > day 테마: 사진 위 그리기 호출이 스냅샷과 같고, 사진 없는 그림과 다르다 1`] = `"8d5d63c940e10f81ede6003be98b4d04cfaeeef92bdf05ad7fa89d7423f0e9fc"`;
+
+exports[`배경 사진 위 오피스 > night 테마: 사진 위 그리기 호출이 스냅샷과 같고, 사진 없는 그림과 다르다 1`] = `"782ef5bb1272974a143345feb72eadc8ac392ac8296c8881801739aadcd87863"`;
+
 exports[`오피스 주간 그림 골든 > 전체 장면·연결선의 그리기 호출이 스냅샷과 같다 1`] = `"a704b88ab8755229dfabe2df09e0b690d6e6f5b0f73b23df95bd3b8915eaa32e"`;
 
 exports[`주방 그림 골든 > day 테마 전체 장면의 그리기 호출이 스냅샷과 같다 1`] = `"1393ef0b13708f98ba33eee24fd2c21f092561f66d7984faa7f5de40a93bbbdb"`;

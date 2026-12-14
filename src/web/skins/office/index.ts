@@ -47,6 +47,16 @@ const HEAD_X = 39;
 const BUBBLE_MAX = 66;
 const TAG_MAX = 72;
 const MAX_HELPERS_SHOWN = 2;
+/** 배경 사진 위에 그릴 때 벽·바닥을 얼마나 비치게 할지(사진이 보이도록) */
+const PHOTO_WALL_ALPHA = 0.35;
+const PHOTO_FLOOR_ALPHA = 0.2;
+/** 사진 위 말풍선 아래 1px 그림자 */
+const PHOTO_SHADOW = 'rgba(0,0,0,0.35)';
+
+/** 스킨 만들기 옵션. photo: 캔버스 아래에 배경 사진이 깔려 있다(사진 자체는 스킨이 모른다) */
+export interface OfficeSkinOptions {
+  photo?: boolean;
+}
 /** 벽의 문(액자와 화분 사이). 화면 밖 상대와의 메시지가 여기로 드나든다 */
 const DOOR_ANCHOR = { x: 266, y: 34 };
 
@@ -77,12 +87,14 @@ function bubble(
   label: string,
   kind: BubbleKind,
   size = 4.6,
+  photo = false,
 ): void {
   const colors = c.bubbles[kind];
   const style: TextStyle = { size, color: colors.text, weight: 700 };
   const fitted = fitText(p, label, BUBBLE_MAX - 8, style);
   const w = Math.ceil(p.measure(fitted, style)) + 8;
   const bx = Math.round(cx - w / 2);
+  if (photo) p.rect(bx + 1, y + 1, w, 10, PHOTO_SHADOW);
   outlined(p, bx, y, w, 10, colors.bg, colors.line);
   p.rect(cx - 1, y + 9, 3, 1, colors.bg);
   p.rect(cx - 1, y + 10, 3, 1, colors.line);
@@ -92,14 +104,16 @@ function bubble(
 
 // ── 방 ────────────────────────────────────────────────
 
-function drawRoom(p: Painter, c: OfficeTheme, layout: Layout, t: number): void {
+function drawRoom(p: Painter, c: OfficeTheme, layout: Layout, t: number, photo: boolean): void {
   const { width, height } = layout;
   const { wall, decor: d, floor } = c;
   p.rect(0, 0, width, HUD_HEIGHT, c.hud.bg);
-  // 벽: 위는 회벽, 아래는 나무 징두리
-  p.rect(0, 13, width, 22, wall.plaster);
-  p.rect(0, 35, width, 11, wall.wainscot);
-  for (let x = 6; x < width; x += 20) p.rect(x, 36, 1, 9, wall.wainscotLine);
+  // 벽: 위는 회벽, 아래는 나무 징두리. 사진 위에서는 비치게 그리고 징두리 줄눈은 뺀다
+  p.withAlpha(photo ? PHOTO_WALL_ALPHA : 1, () => {
+    p.rect(0, 13, width, 22, wall.plaster);
+    p.rect(0, 35, width, 11, wall.wainscot);
+    if (!photo) for (let x = 6; x < width; x += 20) p.rect(x, 36, 1, 9, wall.wainscotLine);
+  });
   p.rect(0, 35, width, 1, wall.wainscotTop);
   p.rect(0, 46, width, 2, wall.baseboard);
   // 창문과 블라인드(밤에는 별)
@@ -158,7 +172,11 @@ function drawRoom(p: Painter, c: OfficeTheme, layout: Layout, t: number): void {
   p.rect(292, 14, 7, 16, d.leafDark);
   p.rect(299, 10, 7, 20, d.leafLight);
   p.rect(305, 16, 7, 14, d.leafDark);
-  // 나무 바닥
+  // 나무 바닥. 사진 위에서는 비치게 칠하고 무늬(줄눈)는 지운다
+  if (photo) {
+    p.withAlpha(PHOTO_FLOOR_ALPHA, () => p.rect(0, 48, width, height - 48, floor.plankA));
+    return;
+  }
   for (let y = 48; y < height; y += 6) {
     const row = (y - 48) / 6;
     p.rect(0, y, width, Math.min(6, height - y), row % 2 ? floor.plankA : floor.plankB);
@@ -250,6 +268,7 @@ function drawSpeech(
   x: number,
   y: number,
   frame: Frame,
+  photo: boolean,
 ): void {
   const { t } = frame;
   const head = x + HEAD_X;
@@ -257,27 +276,45 @@ function drawSpeech(
   switch (s.status) {
     case 'working': {
       const label = shortTool(s.tool);
-      if (label) bubble(p, c, head, y + 1, label, 'plain');
+      if (label) bubble(p, c, head, y + 1, label, 'plain', undefined, photo);
       break;
     }
     case 'needs_input': {
       const what = shortTarget(s.tool);
       const label = `! ${what ? office.approve(what) : office.needsYou}`;
-      bubble(p, c, head, y + 1 + Math.round(Math.sin(t * 6)), label, 'alert');
+      bubble(p, c, head, y + 1 + Math.round(Math.sin(t * 6)), label, 'alert', undefined, photo);
       break;
     }
     case 'failed':
-      bubble(p, c, head, y + 1, `✕ ${s.error ?? tr().activity.unknown}`, 'failed');
+      bubble(
+        p,
+        c,
+        head,
+        y + 1,
+        `✕ ${s.error ?? tr().activity.unknown}`,
+        'failed',
+        undefined,
+        photo,
+      );
       break;
     case 'done':
-      bubble(p, c, head + 16, y + 1, '✓', 'done', 6);
+      bubble(p, c, head + 16, y + 1, '✓', 'done', 6, photo);
       break;
     case 'stale':
-      bubble(p, c, head, y + 2, '?', 'unknown', 6);
+      bubble(p, c, head, y + 2, '?', 'unknown', 6, photo);
       break;
     case 'idle': {
       const z = (t * 0.7) % 1;
-      p.text('z', head + 10 + z * 4, y + 12 - z * 9, {
+      const zx = head + 10 + z * 4;
+      const zy = y + 12 - z * 9;
+      if (photo) {
+        p.text('z', zx + 0.5, zy + 0.5, {
+          size: 5 + z * 2,
+          color: `rgba(${c.effects.haloRgb},${(0.8 * (1 - z)).toFixed(2)})`,
+          weight: 800,
+        });
+      }
+      p.text('z', zx, zy, {
         size: 5 + z * 2,
         color: `rgba(${c.effects.zRgb},${(1 - z).toFixed(2)})`,
         weight: 800,
@@ -390,7 +427,13 @@ function drawTag(p: Painter, c: OfficeTheme, s: StationModel, x: number, y: numb
   p.text(label, tx + 8 + (w - 9) / 2, y + 55.3, style);
 }
 
-function drawStation(p: Painter, c: OfficeTheme, placed: PlacedStation, frame: Frame): void {
+function drawStation(
+  p: Painter,
+  c: OfficeTheme,
+  placed: PlacedStation,
+  frame: Frame,
+  photo: boolean,
+): void {
   const s = placed.station;
   const x = placed.rect.x + DX;
   const y = placed.rect.y + DY;
@@ -413,7 +456,7 @@ function drawStation(p: Painter, c: OfficeTheme, placed: PlacedStation, frame: F
     if (s.status !== 'ended') drawPerson(p, c, s, x + 33, y + 15, frame.t);
     drawDesk(p, c, s, x, y, frame.t);
   });
-  drawSpeech(p, c, s, x, y, frame);
+  drawSpeech(p, c, s, x, y, frame, photo);
   drawNotes(p, c, s, x, y);
   drawTag(p, c, s, x, y);
 }
@@ -502,6 +545,7 @@ function drawSummary(
   summary: SummaryModel,
   layout: Layout,
   frame: Frame,
+  photo: boolean,
 ): void {
   const style: TextStyle = { size: 4.6, color: c.hud.text, weight: 700 };
   const liveRight = layout.width - 4;
@@ -539,16 +583,22 @@ function drawSummary(
         ? tr().office.allHidden
         : null;
   if (emptyText) {
-    p.text(emptyText, layout.width / 2, layout.floor.y + layout.floor.height / 2, {
-      size: 6,
-      color: c.floor.emptyText,
-      weight: 700,
-    });
+    const cy = layout.floor.y + layout.floor.height / 2;
+    const emptyStyle: TextStyle = { size: 6, color: c.floor.emptyText, weight: 700 };
+    if (photo) {
+      // 사진 위에서는 HUD와 같은 판 위에 쓴다(사진 색에 묻히지 않게)
+      const w = Math.ceil(p.measure(emptyText, emptyStyle)) + 12;
+      pill(p, layout.width / 2 - w / 2, cy - 6, w, 12, c.hud.bg);
+      p.text(emptyText, layout.width / 2, cy, { ...emptyStyle, color: c.hud.text });
+    } else {
+      p.text(emptyText, layout.width / 2, cy, emptyStyle);
+    }
   }
 }
 
 /** 테마를 받아 오피스 스킨을 만든다. 테마를 바꾸면 스킨 객체만 바꿔 끼운다(장면 모델은 그대로) */
-export function createOfficeSkin(c: OfficeTheme): Skin {
+export function createOfficeSkin(c: OfficeTheme, options: OfficeSkinOptions = {}): Skin {
+  const photo = options.photo === true;
   return {
     id: 'office',
     label: 'Office',
@@ -564,12 +614,12 @@ export function createOfficeSkin(c: OfficeTheme): Skin {
     chips: STATUS_CHIPS,
     messageAnchor: { x: DX + HEAD_X, y: DY + 8 },
     doorAnchor: DOOR_ANCHOR,
-    drawBackground: (p, layout, frame) => drawRoom(p, c, layout, frame.t),
-    drawStation: (p, placed, frame) => drawStation(p, c, placed, frame),
+    drawBackground: (p, layout, frame) => drawRoom(p, c, layout, frame.t, photo),
+    drawStation: (p, placed, frame) => drawStation(p, c, placed, frame, photo),
     drawHelper: (p, helper, index, placed, frame) => drawHelper(p, c, helper, index, placed, frame),
     drawMessage: (p, flight, from, to, progress) => drawMessage(p, c, flight, from, to, progress),
     drawLink: (p, from, to, direction, frame) => drawLink(p, c, from, to, direction, frame),
-    drawSummary: (p, summary, layout, frame) => drawSummary(p, c, summary, layout, frame),
+    drawSummary: (p, summary, layout, frame) => drawSummary(p, c, summary, layout, frame, photo),
   };
 }
 

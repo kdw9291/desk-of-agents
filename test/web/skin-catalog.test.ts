@@ -24,8 +24,8 @@ function fakeSkin(id: 'office' | 'kitchen', log: [string, number][]): Skin {
 
 describe('스킨 목록', () => {
   const catalog: SkinEntry[] = [
-    { id: 'office', create: () => officeSkin },
-    { id: 'kitchen', create: () => ({ ...officeSkin, id: 'kitchen' }) },
+    { id: 'office', photo: true, create: () => officeSkin },
+    { id: 'kitchen', photo: false, create: () => ({ ...officeSkin, id: 'kitchen' }) },
   ];
 
   it.each([

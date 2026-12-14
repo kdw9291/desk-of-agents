@@ -11,12 +11,19 @@ export const SKIN_KEY = 'desk-of-agents.skin';
 
 export interface SkinEntry {
   readonly id: SkinId;
-  create(theme: ThemeId): Skin;
+  /** 배경 사진을 깔 수 있는 스킨인가. 주방은 흑백 연출을 지키려고 쓰지 않는다 */
+  readonly photo: boolean;
+  /** photo: 캔버스 아래에 배경 사진이 깔려 있다(사진을 쓰지 않는 스킨은 무시) */
+  create(theme: ThemeId, photo?: boolean): Skin;
 }
 
 export const SKIN_CATALOG: readonly SkinEntry[] = [
-  { id: 'office', create: (theme) => createOfficeSkin(OFFICE_THEMES[theme]) },
-  { id: 'kitchen', create: (theme) => createKitchenSkin(KITCHEN_THEMES[theme]) },
+  {
+    id: 'office',
+    photo: true,
+    create: (theme, photo) => createOfficeSkin(OFFICE_THEMES[theme], { photo }),
+  },
+  { id: 'kitchen', photo: false, create: (theme) => createKitchenSkin(KITCHEN_THEMES[theme]) },
 ];
 
 /** 저장된 값이 목록에 없으면(옛 값, 지워진 스킨) 첫 스킨 */
@@ -34,8 +41,14 @@ export function createSkin(
   id: SkinId,
   theme: ThemeId,
   catalog: readonly SkinEntry[] = SKIN_CATALOG,
+  photo = false,
 ): Skin {
   const entry = catalog.find((e) => e.id === id) ?? catalog[0];
   if (!entry) throw new Error('스킨이 하나도 없음');
-  return entry.create(theme);
+  return entry.create(theme, photo && entry.photo);
+}
+
+/** 이 스킨에 배경 사진을 깔 수 있는가 */
+export function skinTakesPhoto(id: SkinId, catalog: readonly SkinEntry[] = SKIN_CATALOG): boolean {
+  return catalog.find((e) => e.id === id)?.photo ?? false;
 }
