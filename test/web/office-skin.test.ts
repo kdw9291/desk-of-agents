@@ -379,3 +379,37 @@ describe('주방 그림 골든', () => {
     },
   );
 });
+
+describe('배경 사진 위 오피스', () => {
+  it.each(Object.values(OFFICE_THEMES))(
+    '$id 테마: 사진 위 그리기 호출이 스냅샷과 같고, 사진 없는 그림과 다르다',
+    (theme) => {
+      // when
+      const withPhoto = goldenHash(createOfficeSkin(theme, { photo: true }));
+      // then
+      expect(withPhoto).not.toBe(goldenHash(createOfficeSkin(theme)));
+      expect(withPhoto).toMatchSnapshot();
+    },
+  );
+
+  it('벽·바닥은 비치게 칠하고 바닥 줄눈은 그리지 않는다', () => {
+    // given
+    const theme = OFFICE_THEMES.day;
+    const layout = layoutScene(sceneOf(variants()), officeSkin.geometry);
+    const plain = new RecordingPainter();
+    const photo = new RecordingPainter();
+    // when
+    createOfficeSkin(theme).drawBackground(plain, layout, { t: 0, now: NOW });
+    createOfficeSkin(theme, { photo: true }).drawBackground(photo, layout, { t: 0, now: NOW });
+    // then
+    const seams = (p: RecordingPainter) => p.rects.filter((r) => r.color === theme.floor.seam);
+    expect(seams(plain).length).toBeGreaterThan(0);
+    expect(seams(photo)).toHaveLength(0);
+    const wall = photo.rects.find((r) => r.color === theme.wall.plaster);
+    expect(wall?.alpha).toBeLessThan(1);
+    const floor = photo.rects.find((r) => r.color === theme.floor.plankA);
+    expect(floor?.alpha).toBeLessThan(1);
+    // 가구(문)는 그대로 불투명
+    expect(photo.rects.find((r) => r.color === theme.decor.door)?.alpha).toBe(1);
+  });
+});

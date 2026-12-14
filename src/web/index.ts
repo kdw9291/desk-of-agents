@@ -10,6 +10,8 @@ import { setupDesks } from './dom/desks.js';
 import { setupHistory } from './dom/history-list.js';
 import { renderLists } from './dom/lists.js';
 import { OfficeCanvas } from './dom/office-canvas.js';
+import { PhotoBackdrop } from './dom/photo-backdrop.js';
+import { setupPhotoSettings } from './dom/photo-settings.js';
 import { setupOpener } from './dom/opener.js';
 import { byId, type PageState } from './dom/page-kit.js';
 import { t } from './i18n.js';
@@ -46,10 +48,13 @@ function setConnection(next: ConnectionState): void {
 setupSettingsMenu();
 setupHistory(state, opener);
 const arrangement = setupArrangement(office, state, render);
-const theme = setupThemeAndSkin(office);
+const backdrop = new PhotoBackdrop();
+const theme = setupThemeAndSkin(office, backdrop);
+const photo = setupPhotoSettings(backdrop);
 const alerts = setupAlerts(desks.focusRow);
 setupLanguage(() => {
   theme.relabel();
+  photo.relabel();
   arrangement.relabel();
   setConnection(connection);
   alerts.showHint();

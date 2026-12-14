@@ -8,6 +8,7 @@ import { SceneBuilder } from '../scene/builder.js';
 import { clientToLogical, layoutScene, stationAt, type Layout } from '../scene/layout.js';
 import type { Skin } from '../skins/types.js';
 import { CanvasPainter } from './canvas-painter.js';
+import type { PhotoBackdrop } from './photo-backdrop.js';
 
 const FPS = 12;
 
@@ -19,6 +20,8 @@ export class OfficeCanvas {
   /** 마지막으로 그린 배치(마우스 위치 판정용) */
   private layout: Layout | null = null;
   private focusId: string | null = null;
+  /** 스킨보다 먼저 까는 배경 사진(사진을 쓰는 스킨일 때만) */
+  private backdrop: PhotoBackdrop | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -45,6 +48,12 @@ export class OfficeCanvas {
   /** 스킨만 바꾼다. 장면(날아가는 메시지 등)은 builder에 그대로 있다 */
   setSkin(skin: Skin): void {
     this.skin = skin;
+    this.lastStep = -1;
+  }
+
+  /** 배경 사진을 깔거나(사진을 쓰는 스킨) 걷는다 */
+  setBackdrop(backdrop: PhotoBackdrop | null): void {
+    this.backdrop = backdrop;
     this.lastStep = -1;
   }
 
@@ -77,6 +86,13 @@ export class OfficeCanvas {
       const layout = layoutScene(scene, geometry);
       this.layout = layout;
       this.painter.begin(layout.width, layout.height, geometry.scale);
+      const photo = this.backdrop?.render(
+        layout.width * geometry.scale,
+        layout.height * geometry.scale,
+        layout.width,
+        layout.height,
+      );
+      if (photo) this.painter.backdrop(photo);
       // 움직임 줄이기 설정이면 시계를 멈춘다(상태 표시는 그대로).
       renderScene(this.painter, this.skin, scene, {
         t: this.reduceMotion ? 0 : ms / 1000,

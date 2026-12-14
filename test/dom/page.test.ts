@@ -355,3 +355,136 @@ describe('최근 이력', () => {
     expect(labels).toEqual(['전체', '입력 필요', '메시지', '종료·실패']);
   });
 });
+
+describe('배경 사진', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** 사진 고르기: 브라우저 디코딩·인코딩은 가짜로 바꾸고, 줄인 크기와 저장만 본다 */
+  function stubEncoding(): { sizes: string[] } {
+    const sizes: string[] = [];
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 4032, height: 3024, close() {} }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (
+      this: HTMLCanvasElement,
+      type?: string,
+    ) {
+      sizes.push(`${this.width}x${this.height}`);
+      return `data:${type ?? 'image/png'};base64,AAAA`;
+    });
+    return { sizes };
+  }
+
+  function pick(page: Page): void {
+    const input = page.byId<HTMLInputElement>('photo-file');
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new Blob(['x'], { type: 'image/jpeg' })],
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  const PHOTO_CONTROLS = ['photo-clear', 'photo-fit', 'photo-blur', 'photo-veil', 'photo-pixelate'];
+
+  it('사진이 없으면 고르기만 할 수 있다', async () => {
+    // when
+    const page = await openPage({ stored: KO });
+    // then
+    expect(page.byId<HTMLInputElement>('photo-file').disabled).toBe(false);
+    for (const id of PHOTO_CONTROLS) {
+      expect(page.byId<HTMLInputElement>(id).disabled).toBe(true);
+    }
+  });
+
+  it('고른 사진을 긴 변 1440px WebP로 줄여 이 브라우저에만 저장한다', async () => {
+    // given
+    const { sizes } = stubEncoding();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const page = await openPage({ stored: KO });
+    // when
+    pick(page);
+    // then
+    await vi.waitFor(() =>
+      expect(window.localStorage.getItem('desk-of-agents.photo')).toBe(
+        'data:image/webp;base64,AAAA',
+      ),
+    );
+    expect(sizes).toEqual(['1440x1080']);
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (const id of PHOTO_CONTROLS) {
+      expect(page.byId<HTMLInputElement>(id).disabled).toBe(false);
+    }
+  });
+
+  it('읽을 수 없는 사진이면 이유를 보여 주고 저장하지 않는다', async () => {
+    // given
+    vi.stubGlobal('createImageBitmap', async () => {
+      throw new Error('HEIC');
+    });
+    const page = await openPage({ stored: KO });
+    // when
+    pick(page);
+    // then
+    await vi.waitFor(() => expect(page.byId('photo-error').hidden).toBe(false));
+    expect(page.byId('photo-error').textContent).toBe(
+      '이 사진을 읽을 수 없습니다(다른 형식으로 저장해 보세요)',
+    );
+    expect(window.localStorage.getItem('desk-of-agents.photo')).toBeNull();
+  });
+
+  it('저장된 사진과 설정을 불러오고, 바꾸면 저장하며, 지우면 사진만 지운다', async () => {
+    // given
+    const page = await openPage({
+      stored: {
+        ...KO,
+        'desk-of-agents.photo': 'data:image/webp;base64,AAAA',
+        'desk-of-agents.photo-settings': JSON.stringify({
+          fit: 'contain',
+          blur: 6,
+          veil: 40,
+          pixelate: false,
+        }),
+      },
+    });
+    // then
+    expect(page.byId<HTMLSelectElement>('photo-fit').value).toBe('contain');
+    expect(page.byId<HTMLInputElement>('photo-blur').value).toBe('6');
+    expect(page.byId<HTMLInputElement>('photo-veil').value).toBe('40');
+    expect(page.byId<HTMLInputElement>('photo-pixelate').checked).toBe(false);
+    expect(page.byId<HTMLInputElement>('photo-clear').disabled).toBe(false);
+    // when
+    page.choose('photo-blur', '10');
+    page.choose('photo-pixelate', true);
+    // then
+    expect(JSON.parse(window.localStorage.getItem('desk-of-agents.photo-settings') ?? '')).toEqual({
+      fit: 'contain',
+      blur: 10,
+      veil: 40,
+      pixelate: true,
+    });
+    // when
+    page.byId('photo-clear').click();
+    // then
+    expect(window.localStorage.getItem('desk-of-agents.photo')).toBeNull();
+    expect(page.byId<HTMLInputElement>('photo-clear').disabled).toBe(true);
+  });
+
+  it('저장된 값이 우리 형식이 아니면 무시한다', async () => {
+    // when
+    const page = await openPage({
+      stored: { ...KO, 'desk-of-agents.photo': 'data:image/svg+xml;base64,PHN2Zz4=' },
+    });
+    // then
+    expect(page.byId<HTMLInputElement>('photo-clear').disabled).toBe(true);
+  });
+
+  it('영어로 바꾸면 맞추기 선택지 이름도 바뀐다', async () => {
+    // given
+    const page = await openPage({ stored: KO });
+    // when
+    page.choose('language', 'en');
+    // then
+    const labels = [...page.byId<HTMLSelectElement>('photo-fit').options].map((o) => o.text);
+    expect(labels).toEqual(['Fill', 'Show all']);
+    expect(document.querySelector('[data-i18n="photo"]')?.textContent).toBe('Background photo');
+  });
+});

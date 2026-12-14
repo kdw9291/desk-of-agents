@@ -10,7 +10,7 @@ import {
   t,
   type Locale,
 } from '../i18n.js';
-import { createSkin, readSkin, SKIN_CATALOG, SKIN_KEY } from '../skin-catalog.js';
+import { createSkin, readSkin, SKIN_CATALOG, SKIN_KEY, skinTakesPhoto } from '../skin-catalog.js';
 import type { SkinId } from '../skins/types.js';
 import {
   isThemeChoice,
@@ -21,6 +21,7 @@ import {
   type ThemeChoice,
 } from '../theme.js';
 import type { OfficeCanvas } from './office-canvas.js';
+import type { PhotoBackdrop } from './photo-backdrop.js';
 import { byId, el, readStored, writeStored } from './page-kit.js';
 
 /** 바깥을 누르거나 Esc로 설정 메뉴를 닫는다 */
@@ -42,7 +43,7 @@ export interface ThemeControls {
   relabel(): void;
 }
 
-export function setupThemeAndSkin(office: OfficeCanvas): ThemeControls {
+export function setupThemeAndSkin(office: OfficeCanvas, backdrop: PhotoBackdrop): ThemeControls {
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
   const skinSelect = byId('skin') as HTMLSelectElement;
   const themeSelect = byId('theme') as HTMLSelectElement;
@@ -52,7 +53,11 @@ export function setupThemeAndSkin(office: OfficeCanvas): ThemeControls {
   function apply(): void {
     const id = resolveTheme(themeChoice, darkQuery.matches);
     document.documentElement.dataset['theme'] = id;
-    office.setSkin(createSkin(skinChoice, id));
+    // 배경 사진은 사진을 쓰는 스킨(오피스)에서 사진이 읽혔을 때만 깐다
+    const photo = backdrop.active && skinTakesPhoto(skinChoice);
+    backdrop.setTheme(id);
+    office.setSkin(createSkin(skinChoice, id, SKIN_CATALOG, photo));
+    office.setBackdrop(photo ? backdrop : null);
   }
 
   function relabel(): void {
@@ -99,6 +104,7 @@ export function setupThemeAndSkin(office: OfficeCanvas): ThemeControls {
   darkQuery.addEventListener('change', () => {
     if (themeChoice === 'auto') apply();
   });
+  backdrop.onChange(apply);
 
   return { relabel };
 }
@@ -121,7 +127,15 @@ type StaticKey =
   | 'sessionsEmpty'
   | 'messages'
   | 'messagesEmpty'
-  | 'unansweredOnly';
+  | 'unansweredOnly'
+  | 'photo'
+  | 'photoPick'
+  | 'photoClear'
+  | 'photoFit'
+  | 'photoBlur'
+  | 'photoVeil'
+  | 'photoPixelate'
+  | 'photoHint';
 const STATIC_KEYS: readonly string[] = [
   'language',
   'historyTitle',
@@ -140,6 +154,14 @@ const STATIC_KEYS: readonly string[] = [
   'messages',
   'messagesEmpty',
   'unansweredOnly',
+  'photo',
+  'photoPick',
+  'photoClear',
+  'photoFit',
+  'photoBlur',
+  'photoVeil',
+  'photoPixelate',
+  'photoHint',
 ];
 
 /** 언어를 고르고, 바뀌면 고정 문구를 바꾼 뒤 onChange로 나머지(선택지·목록)를 다시 그리게 한다 */

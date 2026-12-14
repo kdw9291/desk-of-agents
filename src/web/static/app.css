@@ -118,6 +118,42 @@ h2 {
   color: var(--muted);
 }
 
+.photo-settings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.photo-settings legend {
+  padding: 0;
+  float: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.photo-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.photo-pick:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.photo-settings input[type='range'] {
+  width: 7.5rem;
+}
+
+.photo-error {
+  color: var(--danger);
+}
+
 .settings-panel select {
   min-width: 7.5rem;
 }
@@ -195,6 +231,11 @@ ul {
   align-items: flex-end;
   gap: 2px;
   font-size: 0.85rem;
+}
+
+.session-actions {
+  display: flex;
+  gap: 4px;
 }
 
 .wait-long {

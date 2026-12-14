@@ -31,6 +31,38 @@
               <input type="checkbox" id="notify" />
             </label>
             <p id="notify-hint" class="setting-hint" hidden></p>
+            <fieldset class="photo-settings">
+              <legend data-i18n="photo">배경 사진</legend>
+              <div class="photo-actions">
+                <label class="link-button photo-pick">
+                  <span data-i18n="photoPick">사진 고르기</span>
+                  <input type="file" id="photo-file" class="visually-hidden" accept="image/*" />
+                </label>
+                <button id="photo-clear" class="link-button" type="button" data-i18n="photoClear">
+                  지우기
+                </button>
+              </div>
+              <label class="setting">
+                <span data-i18n="photoFit">맞추기</span>
+                <select id="photo-fit"></select>
+              </label>
+              <label class="setting">
+                <span data-i18n="photoBlur">블러</span>
+                <input type="range" id="photo-blur" min="0" max="12" step="1" />
+              </label>
+              <label class="setting">
+                <span data-i18n="photoVeil">투명도</span>
+                <input type="range" id="photo-veil" min="0" max="80" step="5" />
+              </label>
+              <label class="setting">
+                <span data-i18n="photoPixelate">픽셀 느낌</span>
+                <input type="checkbox" id="photo-pixelate" />
+              </label>
+              <p class="setting-hint" data-i18n="photoHint">
+                오피스 스킨에서만 보입니다. 사진은 이 브라우저에만 저장되고 서버로 보내지 않습니다.
+              </p>
+              <p id="photo-error" class="setting-hint photo-error" role="status" hidden></p>
+            </fieldset>
           </div>
         </details>
         <span id="connection" data-ok="false" data-i18n="connecting">연결하는 중</span>

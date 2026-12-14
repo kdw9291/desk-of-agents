@@ -87,7 +87,8 @@ export interface OfficeTheme {
     lamp: string | null;
   };
   readonly person: { eye: string; frown: string; helperAlert: string; countText: string };
-  readonly effects: { zRgb: string; smokeRgb: string; lens: string };
+  /** haloRgb: 배경 사진 위에서 Zzz 같은 글자 뒤에 까는 번짐 색 */
+  readonly effects: { zRgb: string; smokeRgb: string; lens: string; haloRgb: string };
   readonly tag: { bg: string; alert: string; text: string };
   readonly statusDot: Readonly<
     Record<'working' | 'needs_input' | 'done' | 'idle' | 'failed' | 'stale' | 'ended', string>
@@ -193,7 +194,7 @@ export const OFFICE_DAY: OfficeTheme = {
     lamp: null,
   },
   person: { eye: '#1b1b1b', frown: '#7a2e2e', helperAlert: '#b91c1c', countText: '#2a1f1a' },
-  effects: { zRgb: '60,70,90', smokeRgb: '70,70,80', lens: '#bfe3f2' },
+  effects: { zRgb: '60,70,90', smokeRgb: '70,70,80', lens: '#bfe3f2', haloRgb: '255,255,255' },
   tag: { bg: '#151821', alert: '#7f1d1d', text: '#f9fafb' },
   statusDot: STATUS_DOT,
   bubbles: BUBBLES,
@@ -286,7 +287,7 @@ export const OFFICE_NIGHT: OfficeTheme = {
     lamp: 'rgba(255,214,140,0.22)',
   },
   person: { eye: '#1b1b1b', frown: '#7a2e2e', helperAlert: '#fca5a5', countText: '#f1e4d0' },
-  effects: { zRgb: '200,210,235', smokeRgb: '170,170,180', lens: '#9fc7dc' },
+  effects: { zRgb: '200,210,235', smokeRgb: '170,170,180', lens: '#9fc7dc', haloRgb: '0,0,0' },
   tag: { bg: '#05060a', alert: '#991b1b', text: '#f9fafb' },
   statusDot: STATUS_DOT,
   bubbles: BUBBLES,

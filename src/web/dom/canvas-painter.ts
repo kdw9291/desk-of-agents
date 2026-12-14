@@ -18,6 +18,14 @@ export class CanvasPainter implements Painter {
     this.ctx.clearRect(0, 0, width, height);
   }
 
+  /** 캔버스 전체에 이미지 한 장을 기기 픽셀 그대로 깐다(배경 사진). 스킨은 쓰지 않는다 */
+  backdrop(image: CanvasImageSource): void {
+    this.ctx.save();
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.drawImage(image, 0, 0);
+    this.ctx.restore();
+  }
+
   rect(x: number, y: number, width: number, height: number, color: string): void {
     this.ctx.fillStyle = color;
     this.ctx.fillRect(Math.round(x), Math.round(y), width, height);
