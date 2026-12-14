@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-14
+
+### Fixed
+
+- The settings menu has a fixed width with labels and controls in two aligned columns, so the photo "Fit" dropdown no longer sticks out of the menu. Long hints wrap between words.
+
+### Changed
+
+- The README starts with the commands to preview, install, run, update and uninstall.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added
@@ -53,6 +63,7 @@ First public release.
 - `demo` command with fake sessions and messages.
 - CI on Ubuntu, Windows and macOS with Node 22 and 24; a package-content check that allows only `dist/`, the READMEs and `LICENSE`.
 
+[0.3.1]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.3.1
 [0.3.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kdw9291/desk-of-agents/releases/tag/v0.1.0
