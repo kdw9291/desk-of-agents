@@ -198,6 +198,44 @@ describe('언어', () => {
   });
 });
 
+describe('목록에서 세션 열기', () => {
+  it('열 수 있는 세션 줄에 열기 버튼이 있고, 누르면 그 세션 id로 열기를 요청한다', async () => {
+    // given
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('token')
+        ? new Response(JSON.stringify({ token: 't' }))
+        : new Response(JSON.stringify({ ok: true })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const page = await openPage({ stored: KO });
+    page.send(
+      view([
+        session('a', { name: 'api', open: { action: 'focus', reason: null } }),
+        session('b', { name: 'old', status: 'ended', open: { action: 'resume', reason: null } }),
+        session('c', { name: 'bg', open: { action: 'none', reason: 'no_window' } }),
+      ]),
+    );
+    const buttons = [...page.byId('sessions').querySelectorAll<HTMLButtonElement>('[data-open]')];
+    // then
+    expect(buttons.map((b) => [b.dataset['open'], b.textContent])).toEqual([
+      ['a', '열기'],
+      ['b', '이어 열기'],
+    ]);
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('api 창 열기');
+    // when
+    buttons[1]?.click();
+    // then
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u]) => u === '/api/open')).toBe(true),
+    );
+    const [, init] = fetchMock.mock.calls.find(([u]) => u === '/api/open') as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(String(init.body))).toEqual({ sessionId: 'b' });
+  });
+});
+
 describe('최근 이력', () => {
   /** 오래된 것부터 n줄. kinds를 돌아가며 쓴다 */
   function historyView(n: number, kinds: HistoryKind[] = ['done']): OfficeView {

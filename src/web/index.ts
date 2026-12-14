@@ -20,6 +20,12 @@ const state: PageState = { latest: null, arrangement: { sort: 'arrival', hidden:
 
 const opener = setupOpener();
 const desks = setupDesks(office, state, (session) => void opener.open(session));
+// 목록의 열기 버튼: 캔버스 책상을 누를 수 없는 키보드·화면 낭독기 사용자도 같은 요청을 보낸다
+byId('sessions').addEventListener('click', (event) => {
+  const id = (event.target as HTMLElement).closest<HTMLElement>('[data-open]')?.dataset['open'];
+  const session = id && state.latest?.sessions.find((s) => s.id === id);
+  if (session) void opener.open(session);
+});
 
 function render(): void {
   if (!state.latest) return;

@@ -51,6 +51,14 @@ function renderSession(session: SessionView, now: number): HTMLElement {
   }
   if (session.unanswered > 0)
     side.append(el('span', 'unanswered', t().page.unanswered(session.unanswered)));
+  if (session.open.action !== 'none') {
+    const open = el('button', 'hide-button', t().page.open[session.open.action]);
+    open.type = 'button';
+    open.dataset['open'] = session.id;
+    open.title = t().open.hint[session.open.action];
+    open.setAttribute('aria-label', t().page.openLabel(session.name));
+    side.append(open);
+  }
   const hide = el('button', 'hide-button', t().page.hide);
   hide.type = 'button';
   hide.dataset['hide'] = session.id;
