@@ -11,10 +11,10 @@ import {
   subagentText,
   waitLevel,
 } from '../format.js';
-import { ALL_SESSIONS, clockText, historyRows, historySessions, historyText } from '../history.js';
 import { t } from '../i18n.js';
 import { MESSAGE_CHIPS, STATUS_CHIPS } from '../palette.js';
 import { arrange } from '../scene/arrange.js';
+import { renderHistory } from './history-list.js';
 import { byId, el, type PageState } from './page-kit.js';
 
 const MAX_MESSAGES_SHOWN = 30;
@@ -100,41 +100,4 @@ export function renderLists(state: PageState): void {
 
   const waiting = latest.sessions.filter((s) => s.status === 'needs_input').length;
   document.title = waiting > 0 ? `(${waiting}) desk-of-agents` : 'desk-of-agents';
-}
-
-export function renderHistory(state: PageState): void {
-  const history = state.latest?.history ?? [];
-  const select = byId('history-filter') as HTMLSelectElement;
-  const chosen = select.value;
-  const options = [
-    { id: ALL_SESSIONS, name: t().history.allSessions },
-    ...historySessions(history),
-  ];
-  const key = options.map((o) => `${o.id}=${o.name}`).join('|');
-  // 선택지가 바뀔 때만 다시 만든다(열어 둔 선택 상자가 닫히지 않게)
-  if (select.dataset['key'] !== key) {
-    select.replaceChildren(
-      ...options.map((o) => {
-        const option = el('option', undefined, o.name);
-        option.value = o.id;
-        return option;
-      }),
-    );
-    select.dataset['key'] = key;
-    select.value = options.some((o) => o.id === chosen) ? chosen : ALL_SESSIONS;
-  }
-  const rows = historyRows(history, select.value).map((entry) => {
-    const row = el('li', 'history-row');
-    row.dataset['kind'] = entry.kind;
-    const time = el('time', 'history-time', clockText(entry.at));
-    time.dateTime = new Date(entry.at).toISOString();
-    row.append(
-      time,
-      el('span', 'history-name', entry.name),
-      el('span', 'history-text', historyText(entry)),
-    );
-    return row;
-  });
-  byId('history').replaceChildren(...rows);
-  byId('history-empty').hidden = rows.length > 0;
 }

@@ -7,7 +7,8 @@ import { setupAlerts } from './dom/alerts.js';
 import { setupLanguage, setupSettingsMenu, setupThemeAndSkin } from './dom/appearance.js';
 import { setupArrangement } from './dom/arrangement.js';
 import { setupDesks } from './dom/desks.js';
-import { renderHistory, renderLists } from './dom/lists.js';
+import { setupHistory } from './dom/history-list.js';
+import { renderLists } from './dom/lists.js';
 import { OfficeCanvas } from './dom/office-canvas.js';
 import { setupOpener } from './dom/opener.js';
 import { byId, type PageState } from './dom/page-kit.js';
@@ -37,7 +38,7 @@ function setConnection(next: ConnectionState): void {
 }
 
 setupSettingsMenu();
-byId('history-filter').addEventListener('change', () => renderHistory(state));
+setupHistory(state);
 const arrangement = setupArrangement(office, state, render);
 const theme = setupThemeAndSkin(office);
 const alerts = setupAlerts(desks.focusRow);

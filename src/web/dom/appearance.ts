@@ -109,6 +109,9 @@ type StaticKey =
   | 'historyTitle'
   | 'historyFilter'
   | 'historyEmpty'
+  | 'historyKind'
+  | 'historyPrev'
+  | 'historyNext'
   | 'sort'
   | 'theme'
   | 'settings'
@@ -124,6 +127,9 @@ const STATIC_KEYS: readonly string[] = [
   'historyTitle',
   'historyFilter',
   'historyEmpty',
+  'historyKind',
+  'historyPrev',
+  'historyNext',
   'sort',
   'theme',
   'settings',
