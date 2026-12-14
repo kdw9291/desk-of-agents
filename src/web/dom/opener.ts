@@ -1,7 +1,7 @@
 // 책상 클릭 → 서버에 세션 창 열기 요청. 실패하면 화면 아래에 잠깐 이유를 보여 준다.
 // 화면은 세션 id만 보낸다. 어떻게 열지는 서버가 자기 상태로 정한다.
 import { OPEN_PATH, PAGE_TOKEN_HEADER, PAGE_TOKEN_PATH } from '../../shared/config.js';
-import type { SessionView } from '../../shared/view.js';
+import type { OpenPlan } from '../../shared/view.js';
 import { t, type Messages } from '../i18n.js';
 import { byId } from './page-kit.js';
 
@@ -9,8 +9,15 @@ type FailReason = keyof Messages['open']['failed'];
 
 const NOTICE_MS = 4000;
 
+/** 열 대상: 세션 목록의 SessionView, 또는 이력의 종료 세션 */
+export interface OpenTarget {
+  id: string;
+  name: string;
+  open: OpenPlan;
+}
+
 export interface SessionOpener {
-  open(session: SessionView): Promise<void>;
+  open(session: OpenTarget): Promise<void>;
 }
 
 export function setupOpener(): SessionOpener {
@@ -53,7 +60,7 @@ export function setupOpener(): SessionOpener {
     });
   }
 
-  async function open(session: SessionView): Promise<void> {
+  async function open(session: OpenTarget): Promise<void> {
     if (session.open.action === 'none') return; // 이유는 툴팁에 이미 보인다
     if (session.open.action === 'resume') show(t().open.opening(session.name));
     try {

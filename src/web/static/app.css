@@ -290,6 +290,11 @@ ul {
   margin-bottom: 6px;
 }
 
+.history-resume {
+  flex: none;
+  margin-left: auto;
+}
+
 .history-row[data-kind='needs_input'] .history-text,
 .history-row[data-kind='failed'] .history-text,
 .history-row[data-kind='message_failed'] .history-text {

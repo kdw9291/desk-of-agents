@@ -310,6 +310,34 @@ describe('최근 이력', () => {
     expect(page.byId('history-newer').hidden).toBe(true);
   });
 
+  it('책상이 사라진 종료 세션도 이력의 종료 줄에서 이어 열 수 있다', async () => {
+    // given
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('token')
+        ? new Response(JSON.stringify({ token: 't' }))
+        : new Response(JSON.stringify({ ok: true })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const page = await openPage({ stored: KO });
+    const base = historyView(2, ['started', 'ended']);
+    // when: 서버가 이어 열 수 있다고 알려 준 세션
+    page.send({ ...base, sessions: [], resumable: ['a'] });
+    const button = page.byId('history').querySelector<HTMLButtonElement>('[data-resume]');
+    // then
+    expect(button?.textContent).toBe('이어 열기');
+    expect(button?.closest<HTMLElement>('.history-row')?.dataset['kind']).toBe('ended');
+    // when
+    button?.click();
+    // then
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u]) => u === '/api/open')).toBe(true),
+    );
+    // when: 서버가 잊으면 버튼이 사라진다
+    page.send({ ...base, sessions: [], resumable: [] });
+    // then
+    expect(page.byId('history').querySelector('[data-resume]')).toBeNull();
+  });
+
   it('종류 필터를 고르면 그 종류만 1쪽부터 보여 준다', async () => {
     // given
     const page = await openPage({ stored: KO });

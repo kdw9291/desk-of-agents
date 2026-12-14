@@ -9,9 +9,11 @@ import {
   historySessions,
   historyText,
   isHistoryKindFilter,
+  resumeRowIds,
   type HistoryPaging,
 } from '../history.js';
 import { t } from '../i18n.js';
+import type { SessionOpener } from './opener.js';
 import { byId, el, type PageState } from './page-kit.js';
 
 /** 보고 있는 쪽(화면 안에서만, 저장하지 않음) */
@@ -52,6 +54,7 @@ export function renderHistory(state: PageState): void {
   paging.page = result.page;
   paging.anchorId = result.anchorId;
 
+  const resumeRows = resumeRowIds(history, state.latest?.resumable ?? []);
   const rows = result.rows.map((entry) => {
     const row = el('li', 'history-row');
     row.dataset['kind'] = entry.kind;
@@ -62,6 +65,15 @@ export function renderHistory(state: PageState): void {
       el('span', 'history-name', entry.name),
       el('span', 'history-text', historyText(entry)),
     );
+    if (resumeRows.has(entry.id)) {
+      const resume = el('button', 'link-button history-resume', t().page.open.resume);
+      resume.type = 'button';
+      resume.dataset['resume'] = entry.sessionId;
+      resume.dataset['name'] = entry.name;
+      resume.title = t().open.hint.resume;
+      resume.setAttribute('aria-label', t().page.openLabel(entry.name));
+      row.append(resume);
+    }
     return row;
   });
   byId('history').replaceChildren(...rows);
@@ -78,8 +90,8 @@ export function renderHistory(state: PageState): void {
   newer.textContent = t().page.historyNewer(result.newer);
 }
 
-/** 필터·쪽 넘기기 버튼을 잇는다 */
-export function setupHistory(state: PageState): void {
+/** 필터·쪽 넘기기·이어 열기 버튼을 잇는다 */
+export function setupHistory(state: PageState, opener: SessionOpener): void {
   function go(page: number): void {
     paging.page = page;
     renderHistory(state);
@@ -93,4 +105,15 @@ export function setupHistory(state: PageState): void {
   byId('history-prev').addEventListener('click', () => go(paging.page - 1));
   byId('history-next').addEventListener('click', () => go(paging.page + 1));
   byId('history-newer').addEventListener('click', reset);
+  byId('history').addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-resume]');
+    const id = button?.dataset['resume'];
+    // 서버가 지금도 이어 열 수 있다고 한 세션만(오래되어 잊힌 세션은 버튼이 사라진다)
+    if (!id || !state.latest?.resumable.includes(id)) return;
+    void opener.open({
+      id,
+      name: button.dataset['name'] ?? '',
+      open: { action: 'resume', reason: null },
+    });
+  });
 }
