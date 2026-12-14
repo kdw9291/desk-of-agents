@@ -97,6 +97,8 @@ h2 {
   z-index: 20;
   display: grid;
   gap: 8px;
+  width: min(17rem, calc(100vw - 24px));
+  box-sizing: border-box;
   margin-top: 6px;
   padding: 10px 12px;
   background: var(--surface);
@@ -106,14 +108,27 @@ h2 {
 }
 
 .settings-panel .setting {
-  justify-content: space-between;
-  white-space: nowrap;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+}
+
+.settings-panel .setting-check {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.settings-panel .setting select,
+.settings-panel .setting input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
 }
 
 .setting-hint {
   margin: 0;
-  max-width: 14rem;
   white-space: normal;
+  word-break: keep-all;
   font-size: 0.85em;
   color: var(--muted);
 }
@@ -137,8 +152,13 @@ h2 {
 }
 
 .photo-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.photo-actions .link-button {
+  text-align: center;
 }
 
 .photo-pick:focus-within {
@@ -146,16 +166,8 @@ h2 {
   outline-offset: 1px;
 }
 
-.photo-settings input[type='range'] {
-  width: 7.5rem;
-}
-
 .photo-error {
   color: var(--danger);
-}
-
-.settings-panel select {
-  min-width: 7.5rem;
 }
 
 .setting select {
