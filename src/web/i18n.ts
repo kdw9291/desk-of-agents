@@ -113,7 +113,7 @@ const ko = {
     photoClear: '지우기',
     photoFit: '맞추기',
     photoFits: { cover: '채우기', contain: '전체 보기' },
-    photoBlur: '흐림',
+    photoBlur: '블러',
     photoVeil: '투명도',
     photoPixelate: '픽셀 느낌',
     photoHint:
