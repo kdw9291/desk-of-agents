@@ -6,20 +6,46 @@
 
 [English](https://github.com/kdw9291/desk-of-agents/blob/main/README.md)
 
+## 사용법
+
+**미리 보기(설치 없음)**
+
+```sh
+npx desk-of-agents demo
+```
+
+**설치**
+
+```sh
+npx desk-of-agents install
+```
+
+**실행**
+
+```sh
+npx desk-of-agents
+```
+
+**업데이트**
+
+```sh
+npx desk-of-agents@latest install
+npx desk-of-agents@latest
+```
+
+**삭제**
+
+```sh
+npx desk-of-agents uninstall
+```
+
 ![오피스 스킨](https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/office.gif)
 
 Claude Code 세션을 여러 개 띄워 두면 어느 세션이 일하는 중인지, 내 입력을 기다리는지, 방금 끝났는지 알기 어렵습니다. 세션끼리 보낸 메시지(`SendMessage`)는 더 따라가기 어렵습니다. desk-of-agents는 세션마다 책상을 하나씩 주고, 상태를 한눈에 보여 주며, 책상 사이로 메시지가 오가는 모습을 그립니다.
 
-## 빠른 시작
+## 설치 상세
 
 Node.js 22 이상이 필요합니다.
-
-```sh
-npx desk-of-agents demo        # 가짜 세션으로 미리 보기(아무것도 설치하지 않음)
-npx desk-of-agents install     # ~/.claude/settings.json에 hook 등록
-npx desk-of-agents             # 현황판 실행: http://127.0.0.1:47821/
-npx desk-of-agents uninstall   # hook과 collector 제거
-```
 
 - `install`은 작은 collector 스크립트를 `~/.desk-of-agents/collector.mjs`에 복사하고 15개 이벤트에 async command hook을 등록합니다. 기존 설정과 hook은 그대로 두고, 먼저 백업(`settings.json.desk-of-agents-<시각>.bak`)을 남기며, 두 번 실행해도 달라지지 않습니다. `--dry-run`을 붙이면 바뀔 내용만 보여 줍니다.
 - `install` 뒤에 새로 연 세션부터 현황판에 나타납니다. hook은 백그라운드로 돌기 때문에 현황판이 꺼져 있어도 Claude Code가 느려지거나 멈추지 않습니다.

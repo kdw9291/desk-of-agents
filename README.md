@@ -6,20 +6,46 @@ A local pixel-art office that shows the live state of every Claude Code session 
 
 [한국어](https://github.com/kdw9291/desk-of-agents/blob/main/README.ko.md)
 
+## Usage
+
+**Preview (no install)**
+
+```sh
+npx desk-of-agents demo
+```
+
+**Install**
+
+```sh
+npx desk-of-agents install
+```
+
+**Run**
+
+```sh
+npx desk-of-agents
+```
+
+**Update**
+
+```sh
+npx desk-of-agents@latest install
+npx desk-of-agents@latest
+```
+
+**Uninstall**
+
+```sh
+npx desk-of-agents uninstall
+```
+
 ![Office skin](https://raw.githubusercontent.com/kdw9291/desk-of-agents/main/docs/media/office.gif)
 
 When you run several Claude Code sessions at once, it is hard to tell which one is working, which one is waiting for you, and which one just finished. Messages sent between sessions (`SendMessage`) are even harder to follow. desk-of-agents gives each session a desk, shows its state at a glance, and animates messages between desks.
 
-## Quick start
+## Install details
 
 Requires Node.js 22 or later.
-
-```sh
-npx desk-of-agents demo        # preview with fake sessions; installs nothing
-npx desk-of-agents install     # register hooks in ~/.claude/settings.json
-npx desk-of-agents             # start the dashboard at http://127.0.0.1:47821/
-npx desk-of-agents uninstall   # remove the hooks and the collector
-```
 
 - `install` copies a small collector script to `~/.desk-of-agents/collector.mjs` and adds async command hooks for 15 events. Your other settings and hooks are kept, a backup (`settings.json.desk-of-agents-<time>.bak`) is written first, and running it twice changes nothing. Add `--dry-run` to see what would change.
 - Sessions you open after `install` show up on the dashboard. The hooks run in the background, so Claude Code is not slowed down or blocked when the dashboard is not running.
